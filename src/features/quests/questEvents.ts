@@ -1,14 +1,15 @@
 import type { QuestType } from "@/types/quest";
+import type { ShortcutQuestType } from "@/types/shortcutQuests";
 
 /**
  * Learning events — a stable vocabulary of user actions that the UI can emit.
  * Validators (see questValidators.ts) decide if a given event completes the
  * current quest. UI components stay free of `currentQuestType === "..."` checks.
  */
-export type AppName = "mypc" | "edge" | "hangul" | "excel" | "ppt";
+export type AppName = "mypc" | "edge" | "chrome" | "ai" | "hangul" | "excel" | "ppt";
 export type DesktopIconId = "mypc" | "trash" | "hangul" | "excel" | "ppt" | "star" | "report-txt";
 
-export type ShortcutId = "copy" | "paste" | "save" | "emoji" | "alt-tab";
+export type ShortcutId = "copy" | "paste" | "save" | "emoji" | "alt-tab" | ShortcutQuestType;
 
 export type LearningEvent =
   | { type: "DESKTOP_ICON_CLICKED"; icon: DesktopIconId }
@@ -29,6 +30,9 @@ export type LearningEvent =
   | { type: "FILE_MOVED"; name?: string; targetFolder?: string }
   | { type: "FILE_DELETED"; name?: string }
   | { type: "FILES_MULTI_SELECTED"; count: number }
+  | { type: "FILES_RANGE_SELECTED"; count: number }
+  | { type: "FILE_PERMANENTLY_DELETED"; count: number; viaShiftDelete: boolean }
+  | { type: "FOLDER_VISITED"; location: string; from: string }
   | { type: "TEXT_TYPED"; app: AppName; value: string }
   | { type: "TEXT_SELECTED"; app: AppName; length: number }
   | { type: "TEXT_FORMAT_CHANGED"; app: AppName; property: "font-size" | "font-family"; value: string; withSelection: boolean }
@@ -49,10 +53,21 @@ export type LearningEvent =
   | { type: "DOWNLOAD_LOCATION_CHANGED"; folderId: string }
   | { type: "BROWSER_TEXT_FOUND"; query: string; matches: number }
   | { type: "BROWSER_TAB_RESTORED"; url: string }
+  | { type: "BROWSER_PRIVATE_OPENED"; browser: "edge" | "chrome" }
+  | { type: "HAR_EXPORTED"; source: "jobs" | "bids"; sanitized: boolean; entries: number }
+  | { type: "CHROME_SIGNED_IN"; account: string }
+  | { type: "EXTENSION_INSTALLED"; extension: string }
+  | { type: "EXTENSION_DEV_MODE"; on: boolean }
+  | { type: "POWER_MODE_CHANGED"; mode: "efficiency" | "balanced" | "performance" }
+  | { type: "BACKUP_FOLDER_CHANGED"; folder: string; on: boolean }
+  | { type: "AI_MESSAGE_SENT"; length: number; attachment: "none" | "har" | "other" }
+  | { type: "AI_DATA_SORTED"; correct: boolean }
+  | { type: "AI_READINESS_CHECKED"; yes: number; total: number }
   | { type: "SHORTCUT_PRESSED"; shortcut: ShortcutId; context?: AppName }
   | { type: "VOLUME_CHANGED"; value: number }
   | { type: "WIFI_CONNECTED"; ssid: string; password?: string }
-  | { type: "SYSTEM_SHUTDOWN" };
+  | { type: "SYSTEM_SHUTDOWN" }
+  | { type: "SYSTEM_SLEEP" };
 
 export type LearningEventType = LearningEvent["type"];
 
@@ -70,6 +85,11 @@ export const APP_FOR_QUEST: Partial<Record<QuestType, AppName>> = {
   "close-mypc": "mypc",
   "wheel-scroll": "mypc",
   "window-move-resize": "mypc",
+  "shift-select": "mypc",
+  "permanent-delete": "mypc",
+  "folder-user": "mypc",
+  "folder-documents": "mypc",
+  "folder-programs": "mypc",
   "close-edge": "edge",
   "type-url": "edge",
   "edge-favorite-add": "edge",
@@ -80,6 +100,18 @@ export const APP_FOR_QUEST: Partial<Record<QuestType, AppName>> = {
   "edge-download-location": "edge",
   "edge-find-text": "edge",
   "edge-restore-tab": "edge",
+  "edge-inprivate": "edge",
+  "chrome-incognito": "chrome",
+  "chrome-har-jobs": "chrome",
+  "chrome-har-bids": "chrome",
+  "chrome-sync": "chrome",
+  "chrome-extension": "chrome",
+  "chrome-devmode": "chrome",
+  "ai-ask": "ai",
+  "ai-attach-har": "ai",
+  "ai-data-check": "ai",
+  "ai-ready-check": "ai",
+  "folder-claude": "mypc",
   "hangul-typing": "hangul",
   "hangul-font-size": "hangul",
   "hangul-font-family": "hangul",

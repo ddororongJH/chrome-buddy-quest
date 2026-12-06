@@ -9,7 +9,7 @@ describe('Edge practical mission evidence',()=>{
   it('places all eight practical tasks after address entry and before closing Edge',()=>{
     const start=QUESTS.findIndex(q=>q.id==='type-url');
     expect(QUESTS.slice(start+1,start+9).map(q=>q.id)).toEqual(ids);
-    expect(QUESTS[start+9].id).toBe('close-edge');
+    expect(QUESTS.slice(start+9,start+11).map(q=>q.id)).toEqual(['edge-inprivate','close-edge']);
     for(const id of ids){expect(QUESTS.find(q=>q.id===id).category).toBe('internet');expect(APP_FOR_QUEST[id]).toBe(id==='edge-download-move'?'mypc':'edge');}
   });
   it.each(['https://school.example/','https://www.naver.com/','https://learn.microsoft.com/','https://www.bing.com/'])('accepts a represented HTTPS practice site %s',url=>{

@@ -20,9 +20,9 @@ describe('learning access', () => {
     expect(canAccessQuest(data[2],2,'story',data,null,1)).toBe(false);
   });
   it('free practice opens everything and teacher mode stays within the chosen category', () => {
-    const data=quests();const excel=data.findIndex(q=>q.category==='excel');
+    const data=quests();const excel=data.findIndex(q=>q.category==='sc-sheet');
     expect(canAccessQuest(data[excel],excel,'free-practice',data,null,0)).toBe(true);
-    expect(canAccessQuest(data[excel],excel,'teacher',data,'excel',0)).toBe(true);
-    expect(canAccessQuest(data[0],0,'teacher',data,'excel',0)).toBe(false);
+    expect(canAccessQuest(data[excel],excel,'teacher',data,'sc-sheet',0)).toBe(true);
+    expect(canAccessQuest(data[0],0,'teacher',data,'sc-sheet',0)).toBe(false);
   });
 });

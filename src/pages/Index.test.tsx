@@ -47,7 +47,7 @@ describe('learner progress flow',()=>{
   it('shows a useful notice when progress cannot be saved',()=>{
     vi.spyOn(Storage.prototype,'setItem').mockImplementation(()=>{throw new DOMException('Quota exceeded','QuotaExceededError');});
     render(<Index />);
-    expect(screen.getByRole('alert')).toHaveTextContent('학습 기록을 저장하지 못했어요');
+    expect(screen.getByRole('alert')).toHaveTextContent('학습 기록을 저장하지 못했습니다');
     fireEvent.click(screen.getByText('start'));
     fireEvent.click(screen.getByText('perform mission'));
     expect(screen.getByTestId('stars')).toHaveTextContent('3');

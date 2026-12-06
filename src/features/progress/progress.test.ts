@@ -23,11 +23,11 @@ describe('saved learning progress', () => {
     expect(result.questsState).toEqual([{id:QUESTS[0].id,completed:false,starsEarned:0}]);
   });
   it('retains valid teacher/free practice and completed state', () => {
-    const result=parseProgress(saved({screen:'complete',learningMode:'teacher',teacherCategory:'excel',practiceQuestId:'excel-input',questsState:QUESTS.map(q=>({id:q.id,completed:true,starsEarned:3}))}));
+    const result=parseProgress(saved({screen:'complete',learningMode:'teacher',teacherCategory:'sc-sheet',practiceQuestId:'sc-xl-edit',questsState:QUESTS.map(q=>({id:q.id,completed:true,starsEarned:3}))}));
     expect(result.screen).toBe('complete');
     expect(result.learningMode).toBe('teacher');
-    expect(result.teacherCategory).toBe('excel');
-    expect(result.practiceQuestId).toBe('excel-input');
+    expect(result.teacherCategory).toBe('sc-sheet');
+    expect(result.practiceQuestId).toBe('sc-xl-edit');
     expect(result.currentQuest).toBe(QUESTS.length-1);
   });
 });

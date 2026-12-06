@@ -16,12 +16,12 @@ const TopLearnBar = ({ index, total, title, stars, onOpenList, onHelp, onReadAlo
   <header className="top-learn-bar shrink-0 h-12 sm:h-14 border-b border-border bg-card/95 backdrop-blur flex items-center gap-2 px-2 sm:px-3 z-30">
     <button
       onClick={onOpenList}
-      aria-label="임무 목록 열기"
-      title="임무 목록"
+      aria-label="실습 목록 열기"
+      title="실습 목록"
       className="flex items-center gap-1.5 min-h-[40px] px-2 sm:px-3 rounded-lg bg-primary/10 text-primary font-display text-xs sm:text-sm hover:bg-primary/20 active:scale-95 transition"
     >
       <Menu className="w-4 h-4" />
-      <span className="hidden sm:inline">임무 목록</span>
+      <span className="hidden sm:inline">실습 목록</span>
     </button>
 
     <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -52,8 +52,8 @@ const TopLearnBar = ({ index, total, title, stars, onOpenList, onHelp, onReadAlo
     {onReadAloud && (
       <button
         onClick={onReadAloud}
-        aria-label="임무 읽어주기"
-        title="임무 읽어주기"
+        aria-label="실습 읽어주기"
+        title="실습 읽어주기"
         className="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-lg hover:bg-muted transition"
       >
         <Volume2 className="w-4 h-4 text-foreground" />

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Star, CheckCircle2, Lock, RotateCcw, RefreshCw, ChevronDown, ChevronRight, Flag, Circle } from "lucide-react";
 import type { Quest } from "@/types/quest";
-import { QUEST_CATEGORIES } from "@/types/quest";
+import { QUEST_CATEGORIES, QUEST_LEVELS } from "@/types/quest";
 
 interface QuestPanelProps {
   quests: Quest[];
@@ -59,7 +59,7 @@ const QuestPanel = ({
       {showHeader && (
       <div className="p-3 border-b border-border bg-primary/5">
         <div className="flex items-center justify-between mb-2">
-          <h2 className="font-display text-base text-foreground">🗺️ 탐험 지도</h2>
+          <h2 className="font-display text-base text-foreground">📋 진도표</h2>
           <div className="flex items-center gap-1 bg-secondary/30 px-2 py-0.5 rounded-full">
             {goldMedals > 0 && (
               <span className="text-xs">🏅×{goldMedals}</span>
@@ -129,13 +129,19 @@ const QuestPanel = ({
 
       {/* Quest list */}
       <div className="flex-1 overflow-y-auto p-2 space-y-1">
-        {categories.map(cat => {
+        {categories.map((cat, catIndex) => {
+          const levelInfo = categories[catIndex - 1]?.level === cat.level
+            ? null
+            : QUEST_LEVELS.find(l => l.level === cat.level);
           const isCatUnlocked = unlockedCategories.includes(cat.id);
           const catCompleted = cat.quests.every(q => q.completed);
           const isExpanded = expandedCats.includes(cat.id);
 
           return (
             <div key={cat.id} className="relative">
+              {levelInfo && (
+                <p className="px-2 pt-2 pb-1 text-xs font-display text-primary">{levelInfo.label}</p>
+              )}
               <button
                 onClick={() => isCatUnlocked && toggleCat(cat.id)}
                 className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs font-display transition-all ${
@@ -216,8 +222,8 @@ const QuestPanel = ({
                               aria-label={
                                 isLocked ? `잠김: ${quest.title}` :
                                 isCurrent && isCompleted ? `다시 연습 중: ${quest.title}` :
-                                isCurrent ? `지금 하는 임무: ${quest.title}` :
-                                isCompleted ? `완료: ${quest.title}` : `아직 하지 않은 임무: ${quest.title}`
+                                isCurrent ? `지금 하는 실습: ${quest.title}` :
+                                isCompleted ? `완료: ${quest.title}` : `아직 하지 않은 실습: ${quest.title}`
                               }
                             >
                               <span className="flex items-center gap-1 min-w-0">
@@ -240,9 +246,9 @@ const QuestPanel = ({
                                   isCompleted ? "bg-accent/15 text-accent" :
                                   "bg-muted text-muted-foreground"
                                 }`}>
-                                  {isLocked ? "앞 임무 먼저" :
+                                  {isLocked ? "앞 실습 먼저" :
                                    isCurrent && isCompleted ? "다시 연습 중" :
-                                   isCurrent ? "지금 하는 임무" :
+                                   isCurrent ? "지금 하는 실습" :
                                    isCompleted ? "완료" : "아직"}
                                 </span>
                               </span>

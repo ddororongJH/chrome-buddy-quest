@@ -1,5 +1,6 @@
 import type { QuestType } from "@/types/quest";
 import type { LearningEvent } from "./questEvents";
+import { SHORTCUT_QUEST_DEFS } from "@/types/shortcutQuests";
 
 /**
  * A validator returns:
@@ -67,6 +68,12 @@ export const QUEST_VALIDATORS: Partial<Record<QuestType, QuestValidator>> = {
   "delete-file": on("FILE_DELETED", () => "pass"),
   "multi-select": on("FILES_MULTI_SELECTED", (e) => (e.count >= 2 ? "pass" : "ignore")),
 
+  "shift-select": on("FILES_RANGE_SELECTED", (e) => (e.count >= 3 ? "pass" : "ignore")),
+  "permanent-delete": on("FILE_PERMANENTLY_DELETED", (e) => (e.viaShiftDelete && e.count >= 1 ? "pass" : "ignore")),
+  "folder-user": on("FOLDER_VISITED", (e) => (e.location === "c-userhome" ? "pass" : "ignore")),
+  "folder-documents": on("FOLDER_VISITED", (e) => (e.location === "documents" && e.from === "c-userhome" ? "pass" : "ignore")),
+  "folder-programs": on("FOLDER_VISITED", (e) => (e.location === "c-programs" ? "pass" : "ignore")),
+
   "open-browser": on("APP_OPENED", (e) => (e.app === "edge" ? "pass" : "wrong")),
   "type-url": on("BROWSER_NAVIGATED", (e) => (isNaverAddress(e.url) ? "pass" : "wrong")),
   "edge-favorite-add": on("FAVORITE_ADDED", e => isTrustedPracticeSite(e.url) && hasValue(e.name) && hasValue(e.folder) ? 'pass' : 'wrong'),
@@ -77,6 +84,20 @@ export const QUEST_VALIDATORS: Partial<Record<QuestType, QuestValidator>> = {
   "edge-download-location": on("DOWNLOAD_LOCATION_CHANGED", e => hasValue(e.folderId) && e.folderId.trim() !== 'downloads' ? 'pass' : 'ignore'),
   "edge-find-text": on("BROWSER_TEXT_FOUND", e => e.query.trim() === '안전' && Number.isFinite(e.matches) && e.matches > 0 ? 'pass' : 'ignore'),
   "edge-restore-tab": on("BROWSER_TAB_RESTORED", e => isTrustedPracticeSite(e.url) ? 'pass' : 'wrong'),
+  "edge-inprivate": on("BROWSER_PRIVATE_OPENED", (e) => (e.browser === "edge" ? "pass" : "ignore")),
+  "chrome-open": on("APP_OPENED", (e) => (e.app === "chrome" ? "pass" : "wrong")),
+  "chrome-incognito": on("BROWSER_PRIVATE_OPENED", (e) => (e.browser === "chrome" ? "pass" : "ignore")),
+  "chrome-har-jobs": on("HAR_EXPORTED", (e) => (e.source === "jobs" && e.sanitized && e.entries > 0 ? "pass" : "ignore")),
+  "chrome-har-bids": on("HAR_EXPORTED", (e) => (e.source === "bids" && e.sanitized && e.entries > 0 ? "pass" : "ignore")),
+  "chrome-sync": on("CHROME_SIGNED_IN", () => "pass"),
+  "chrome-extension": on("EXTENSION_INSTALLED", (e) => (e.extension ? "pass" : "ignore")),
+  "chrome-devmode": on("EXTENSION_DEV_MODE", (e) => (e.on ? "pass" : "ignore")),
+  "ai-open": on("APP_OPENED", (e) => (e.app === "ai" ? "pass" : "wrong")),
+  "ai-ask": on("AI_MESSAGE_SENT", (e) => (e.length >= 10 ? "pass" : "ignore")),
+  "folder-claude": on("FOLDER_VISITED", (e) => (e.location === "c-claude" ? "pass" : "ignore")),
+  "ai-attach-har": on("AI_MESSAGE_SENT", (e) => (e.attachment === "har" ? "pass" : "ignore")),
+  "ai-data-check": on("AI_DATA_SORTED", (e) => (e.correct ? "pass" : "ignore")),
+  "ai-ready-check": on("AI_READINESS_CHECKED", (e) => (e.total > 0 ? "pass" : "ignore")),
   "close-edge": on("APP_CLOSED", (e) => (e.app === "edge" ? "pass" : "wrong")),
 
   "volume-control": on("VOLUME_CHANGED", (e) => (e.value === 50 ? "pass" : "ignore")),
@@ -119,6 +140,10 @@ export const QUEST_VALIDATORS: Partial<Record<QuestType, QuestValidator>> = {
   "ppt-image-resize": on("IMAGE_RESIZED", (e) => (e.app === "ppt" ? "pass" : "wrong")),
 
   shutdown: on("SYSTEM_SHUTDOWN", () => "pass"),
+  sleep: on("SYSTEM_SLEEP", () => "pass"),
+  "power-mode": on("POWER_MODE_CHANGED", (e) => (e.mode === "efficiency" ? "pass" : "ignore")),
+  "windows-backup": on("BACKUP_FOLDER_CHANGED", (e) => (e.folder === "문서" && e.on ? "pass" : "ignore")),
+  ...Object.fromEntries(SHORTCUT_QUEST_DEFS.map(d => [d.id, on("SHORTCUT_PRESSED", (e) => (e.shortcut === d.id ? "pass" : "ignore"))])),
 };
 
 export const validateEvent = (

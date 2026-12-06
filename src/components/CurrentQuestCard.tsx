@@ -1,15 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown, ChevronUp, CheckCircle2, RotateCcw, Sparkles } from "lucide-react";
 
 interface CurrentQuestCardProps {
   instruction: string;
   hint?: string;
+  steps?: string[];
   alreadyCompleted?: boolean;
   modeBadge?: { label: string; hint?: string };
 }
 
-const CurrentQuestCard = ({ instruction, hint, alreadyCompleted, modeBadge }: CurrentQuestCardProps) => {
+const CurrentQuestCard = ({ instruction, hint, steps, alreadyCompleted, modeBadge }: CurrentQuestCardProps) => {
   const [expanded, setExpanded] = useState(false);
+  useEffect(() => { setExpanded(!!steps?.length); }, [instruction, steps]);
   const isLong = instruction.length > 60;
   return (
     <section
@@ -35,11 +37,16 @@ const CurrentQuestCard = ({ instruction, hint, alreadyCompleted, modeBadge }: Cu
         </p>
         {alreadyCompleted && (
           <div className="inline-flex items-center gap-1 mt-1 text-fluid-2xs text-accent">
-            <CheckCircle2 className="w-3 h-3" /> 완료한 임무예요. 다시 연습해도 점수는 그대로예요.
+            <CheckCircle2 className="w-3 h-3" /> 완료한 실습입니다. 다시 연습해도 점수는 그대로입니다.
           </div>
         )}
         {modeBadge?.hint && (
           <div className="text-fluid-2xs text-muted-foreground mt-0.5">{modeBadge.hint}</div>
+        )}
+        {expanded && !!steps?.length && (
+          <ol aria-label="자세한 순서" className="mt-1.5 list-decimal pl-5 space-y-0.5 text-fluid-xs text-foreground/90 max-h-[26vh] overflow-y-auto">
+            {steps.map(step => <li key={step}>{step}</li>)}
+          </ol>
         )}
         {expanded && hint && (
           <div className="mt-1 inline-flex items-start gap-1 text-fluid-2xs text-muted-foreground">
@@ -48,10 +55,10 @@ const CurrentQuestCard = ({ instruction, hint, alreadyCompleted, modeBadge }: Cu
         )}
       </div>
 
-      {(isLong || hint) && (
+      {(isLong || hint || !!steps?.length) && (
         <button
           onClick={() => setExpanded(v => !v)}
-          aria-label={expanded ? "임무 설명 접기" : "임무 설명 펼치기"}
+          aria-label={expanded ? "실습 설명 접기" : "실습 설명 펼치기"}
           className="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-md hover:bg-muted transition"
         >
           {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}

@@ -5,11 +5,13 @@ import type { LearningMode } from "./learningMode";
 /**
  * Categories unlocked in story mode: a category unlocks once all quests
  * in the previous category are completed. First category is always unlocked.
+ * Levels below the learner's chosen start level never block later ones.
  */
-export function computeStoryUnlockedCategories(quests: Quest[]): string[] {
+export function computeStoryUnlockedCategories(quests: Quest[], startLevel = 1): string[] {
   const unlocked: string[] = [];
   for (const cat of QUEST_CATEGORIES) {
     unlocked.push(cat.id);
+    if (cat.level < startLevel) continue;
     const categoryQuests = quests.filter(q => q.category === cat.id);
     if (!categoryQuests.every(q => q.completed)) break;
   }

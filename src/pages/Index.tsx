@@ -10,6 +10,9 @@ import CompletionScreen from "@/components/CompletionScreen";
 import CharacterPraise from "@/components/CharacterPraise";
 import TermDictionary from "@/components/TermDictionary";
 import CategoryPicker from "@/components/CategoryPicker";
+import LevelCheck from "@/components/LevelCheck";
+import TypingGame from "@/components/TypingGame";
+import { nextStoryIndex } from "@/features/learning/levelCheck";
 import { QUESTS, type Quest, type QuestCategory } from "@/types/quest";
 import { QuestEngineProvider, useQuestEngine } from "@/features/quests/useQuestEngine";
 import {
@@ -49,6 +52,7 @@ const Index = () => {
   // Temporary story replay target (NOT persisted): story progress (`currentQuest`) must stay intact.
   const [replayQuestIndex, setReplayQuestIndex] = useState<number | null>(null);
   const [teacherCategory, setTeacherCategory] = useState<QuestCategory | null>(saved?.teacherCategory ?? null);
+  const [startLevel, setStartLevel] = useState(saved?.startLevel ?? 1);
   const [showPraise, setShowPraise] = useState(false);
   const [praiceIsReplay, setPraiseIsReplay] = useState(false);
   const [confirmRestart, setConfirmRestart] = useState(false);
@@ -70,9 +74,10 @@ const Index = () => {
       learningMode,
       practiceQuestId,
       teacherCategory,
+      startLevel,
     };
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); setStorageFailed(false); } catch { setStorageFailed(true); }
-  }, [screen, quests, currentQuest, learningMode, practiceQuestId, teacherCategory]);
+  }, [screen, quests, currentQuest, learningMode, practiceQuestId, teacherCategory, startLevel]);
 
   const totalScore = QUESTS.reduce((sum, q) => sum + q.points, 0);
 
@@ -83,8 +88,8 @@ const Index = () => {
   );
 
   const storyUnlockedCategories = useMemo(
-    () => computeStoryUnlockedCategories(quests),
-    [quests]
+    () => computeStoryUnlockedCategories(quests, startLevel),
+    [quests, startLevel]
   );
   const unlockedCategories = useMemo(
     () => unlockedCategoriesForMode(learningMode, storyUnlockedCategories),
@@ -127,10 +132,11 @@ const Index = () => {
   const clampedActiveIndex = Math.max(0, Math.min(QUESTS.length - 1, activeQuestIndex));
 
   // Mode transitions
-  const enterStory = () => {
+  const enterStory = (level: number = startLevel) => {
+    setStartLevel(level);
     setLearningMode("story");
     setReplayQuestIndex(null);
-    const firstUnfinished = quests.findIndex(q => !q.completed);
+    const firstUnfinished = nextStoryIndex(quests, level);
     if (firstUnfinished < 0) { setScreen("complete"); return; }
     setCurrentQuest(firstUnfinished);
     setScreen("tutorial");
@@ -190,7 +196,7 @@ const Index = () => {
     closePraise();
     if (learningMode === "story") {
       if (replayQuestIndex !== null) { setReplayQuestIndex(null); return; }
-      const firstUnfinished = quests.findIndex(q => !q.completed);
+      const firstUnfinished = nextStoryIndex(quests, startLevel);
       if (firstUnfinished >= 0) setCurrentQuest(firstUnfinished);
       else setScreen("complete");
       return;
@@ -225,6 +231,7 @@ const Index = () => {
     setLearningMode("story");
     setPracticeQuestId(null);
     setTeacherCategory(null);
+    setStartLevel(1);
     setReplayQuestIndex(null);
     setScreen("start");
     try { localStorage.removeItem(STORAGE_KEY); } catch {}
@@ -296,12 +303,14 @@ const Index = () => {
       <>
         {storageFailed && <StorageNotice />}
         <StartScreen
-          onStart={enterStory}
+          onStart={() => enterStory(1)}
+          onLevelCheck={() => setScreen("level-check")}
+          onTyping={() => setScreen("typing")}
           hasProgress={completedCount > 0}
           completedCount={completedCount}
           totalQuests={QUESTS.length}
-          currentQuestTitle={quests[currentQuest]?.title}
-          onResume={enterStory}
+          currentQuestTitle={quests[Math.max(0, nextStoryIndex(quests, startLevel))]?.title}
+          onResume={() => enterStory()}
           onFreePractice={enterFreePractice}
           onTeacher={enterTeacher}
           onFreshStart={() => setConfirmRestart(true)}
@@ -311,6 +320,14 @@ const Index = () => {
         )}
       </>
     );
+  }
+
+  if (screen === "level-check") {
+    return <LevelCheck onStart={enterStory} onBack={() => setScreen("start")} />;
+  }
+
+  if (screen === "typing") {
+    return <TypingGame onBack={() => setScreen("start")} />;
   }
 
   if (screen === "category-picker") {
@@ -334,7 +351,7 @@ const Index = () => {
           onRestart={handleRestart}
         />
         <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50">
-          <button onClick={enterFreePractice} className="rounded-xl bg-white px-5 py-3 text-primary border border-primary/20 shadow-md font-medium">완료한 임무 다시 연습하기</button>
+          <button onClick={enterFreePractice} className="rounded-xl bg-white px-5 py-3 text-primary border border-primary/20 shadow-md font-medium">완료한 실습 다시 연습하기</button>
         </div>
         {confirmRestart && (
           <RestartConfirmDialog onCancel={() => setConfirmRestart(false)} onConfirm={doRestart} />
@@ -360,6 +377,7 @@ const Index = () => {
       <CurrentQuestCard
         instruction={quests[clampedActiveIndex]?.instruction ?? ""}
         hint={quests[clampedActiveIndex]?.hint}
+        steps={quests[clampedActiveIndex]?.steps}
         alreadyCompleted={currentAlreadyCompleted}
         modeBadge={
           learningMode === "story"
@@ -369,9 +387,9 @@ const Index = () => {
       />
       {currentAlreadyCompleted && !showPraise && (
         <div className="flex items-center justify-between gap-3 bg-emerald-50 border-b border-emerald-200 px-4 py-2 text-sm">
-          <span>✓ 이 임무를 완료했어요. 계속 연습하거나 다음 임무를 골라요.</span>
+          <span>✓ 이 실습을 완료했습니다. 계속 연습하거나 다음 실습을 고르세요.</span>
           <button className="shrink-0 rounded-lg bg-emerald-700 text-white px-3 py-2" onClick={advanceNow}>
-            {learningMode === 'story' ? (replayQuestIndex !== null ? '원래 임무로' : '다음 임무') : '임무 선택'}
+            {learningMode === 'story' ? (replayQuestIndex !== null ? '원래 실습으로' : '다음 실습') : '실습 선택'}
           </button>
         </div>
       )}
@@ -423,15 +441,15 @@ const Index = () => {
 
 const StorageNotice = () => (
   <div className="fixed top-2 left-1/2 -translate-x-1/2 z-[200] max-w-lg rounded-xl bg-amber-50 border border-amber-300 px-4 py-2 text-sm text-amber-950" role="alert">
-    이 브라우저에서 학습 기록을 저장하지 못했어요. 지금은 계속 연습할 수 있지만 새로고침하면 기록이 사라질 수 있어요.
+    이 브라우저에서 학습 기록을 저장하지 못했습니다. 지금은 계속 연습할 수 있지만 새로고침하면 기록이 사라질 수 있습니다.
   </div>
 );
 
 const RestartConfirmDialog = ({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) => (
   <ViewportDialog title="처음부터 다시 시작할까요?" onClose={onCancel} style={{maxWidth:440}} footer={<>
-    <button type="button" onClick={onCancel} className="px-4 py-2 rounded-lg bg-muted text-foreground text-sm">계속 탐험하기</button>
+    <button type="button" onClick={onCancel} className="px-4 py-2 rounded-lg bg-muted text-foreground text-sm">계속하기</button>
     <button type="button" onClick={onConfirm} className="px-4 py-2 rounded-lg bg-destructive text-destructive-foreground text-sm">학습 기록 지우고 처음부터</button>
-  </>}><p className="text-sm text-muted-foreground">지금까지 완료한 임무와 모은 별이 모두 사라져요. 작성한 문서는 각 프로그램에 남아 있어요.</p></ViewportDialog>
+  </>}><p className="text-sm text-muted-foreground">지금까지 완료한 실습과 받은 별이 모두 사라집니다. 작성한 문서는 각 프로그램에 남아 있습니다.</p></ViewportDialog>
 );
 
 export default Index;

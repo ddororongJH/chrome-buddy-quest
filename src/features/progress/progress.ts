@@ -1,7 +1,7 @@
 import { QUESTS, type QuestCategory } from '@/types/quest';
 import type { LearningMode } from '@/features/learning/learningMode';
 
-export type Screen = 'start' | 'tutorial' | 'complete' | 'category-picker';
+export type Screen = 'start' | 'tutorial' | 'complete' | 'category-picker' | 'level-check' | 'typing';
 export type SavedProgress = {
   version: 2;
   screen: Screen;
@@ -10,6 +10,7 @@ export type SavedProgress = {
   learningMode?: LearningMode;
   practiceQuestId?: string | null;
   teacherCategory?: QuestCategory | null;
+  startLevel?: number;
 };
 export const STORAGE_KEY = 'win-explorer-progress-v2';
 
@@ -37,6 +38,7 @@ export function parseProgress(raw: string | null): SavedProgress | null {
       learningMode:mode,
       practiceQuestId:validIds.has(value.practiceQuestId) ? value.practiceQuestId : null,
       teacherCategory:categories.has(value.teacherCategory) ? value.teacherCategory : null,
+      startLevel:Number.isInteger(value.startLevel) && value.startLevel >= 1 && value.startLevel <= 6 ? value.startLevel : 1,
     };
   } catch { return null; }
 }

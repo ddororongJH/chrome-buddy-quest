@@ -19,7 +19,7 @@ const CompletionScreen = ({ score, totalScore, totalStars, onRestart }: Completi
       color: "from-[hsl(45,90%,50%)] to-[hsl(35,95%,40%)]",
       textColor: "text-[hsl(45,90%,40%)]",
       ringColor: "ring-[hsl(45,90%,50%)]",
-      desc: "최고의 윈도우 탐험가!",
+      desc: "모든 실습을 훌륭하게 마치셨습니다",
       innerColor: "hsl(45,90%,55%)",
       ribbonColor: "hsl(35,80%,35%)",
     };
@@ -28,7 +28,7 @@ const CompletionScreen = ({ score, totalScore, totalStars, onRestart }: Completi
       color: "from-[hsl(210,15%,70%)] to-[hsl(210,10%,50%)]",
       textColor: "text-[hsl(210,15%,45%)]",
       ringColor: "ring-[hsl(210,15%,60%)]",
-      desc: "훌륭한 윈도우 탐험가!",
+      desc: "모든 실습을 잘 마치셨습니다",
       innerColor: "hsl(210,15%,75%)",
       ribbonColor: "hsl(210,10%,45%)",
     };
@@ -37,7 +37,7 @@ const CompletionScreen = ({ score, totalScore, totalStars, onRestart }: Completi
       color: "from-[hsl(25,70%,55%)] to-[hsl(20,65%,40%)]",
       textColor: "text-[hsl(25,70%,45%)]",
       ringColor: "ring-[hsl(25,70%,55%)]",
-      desc: "멋진 윈도우 초보 탐험가!",
+      desc: "모든 실습을 끝까지 마치셨습니다",
       innerColor: "hsl(25,70%,60%)",
       ribbonColor: "hsl(20,60%,35%)",
     };
@@ -97,7 +97,7 @@ const CompletionScreen = ({ score, totalScore, totalStars, onRestart }: Completi
           축하합니다! 🎊
         </h1>
         <p className="text-muted-foreground font-body text-base mb-1">
-          모든 미션을 완료했어요!
+          모든 실습을 완료하셨습니다.
         </p>
         <p className="text-muted-foreground font-body text-sm mb-6">
           {badge.desc}

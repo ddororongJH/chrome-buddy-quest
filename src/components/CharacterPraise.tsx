@@ -90,7 +90,7 @@ const CharacterPraise = ({
           >
             <div className="absolute -left-2 bottom-3 w-4 h-4 bg-card border-l border-b border-border rotate-45" />
             <p className="font-display text-base text-foreground relative z-10">
-              {practiceMode ? "잘했어요! 한 번 더 연습해도 좋아요." : msg.text}
+              {practiceMode ? "잘하셨습니다. 한 번 더 연습하셔도 좋습니다." : msg.text}
             </p>
             {/* Sequential star fill */}
             <div className="flex items-center justify-center gap-1 mt-2">
@@ -130,7 +130,7 @@ const CharacterPraise = ({
                         onClick={onNext}
                         className="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-display flex items-center justify-center gap-1.5 hover:brightness-110 active:scale-95 transition"
                       >
-                        {isLast ? "완료 화면 보기" : "다음 임무"} <ArrowRight className="w-4 h-4" />
+                        {isLast ? "완료 화면 보기" : "다음 실습"} <ArrowRight className="w-4 h-4" />
                       </button>
                     )}
                     {mode === "free-practice" && onBackToList && (
@@ -138,7 +138,7 @@ const CharacterPraise = ({
                         onClick={onBackToList}
                         className="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-display flex items-center justify-center gap-1.5 hover:brightness-110 active:scale-95 transition"
                       >
-                        <List className="w-4 h-4" /> 임무 목록으로
+                        <List className="w-4 h-4" /> 실습 목록으로
                       </button>
                     )}
                     {mode === "teacher" && (
@@ -147,14 +147,14 @@ const CharacterPraise = ({
                           onClick={onNext}
                           className="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-display flex items-center justify-center gap-1.5 hover:brightness-110 active:scale-95 transition"
                         >
-                          같은 주제 다음 임무 <ArrowRight className="w-4 h-4" />
+                          같은 주제 다음 실습 <ArrowRight className="w-4 h-4" />
                         </button>
                       ) : onBackToList ? (
                         <button
                           onClick={onBackToList}
                           className="flex-1 min-h-[44px] px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-display flex items-center justify-center gap-1.5 hover:brightness-110 active:scale-95 transition"
                         >
-                          <List className="w-4 h-4" /> 임무 목록으로
+                          <List className="w-4 h-4" /> 실습 목록으로
                         </button>
                       ) : null
                     )}

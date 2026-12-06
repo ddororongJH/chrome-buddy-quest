@@ -15,6 +15,10 @@ import SettingsWindow, { getWindowsPreferences, updateWindowsPreferences } from 
 import WindowFrame from "./apps/WindowFrame";
 import { FILES_KEY, loadPracticeFiles, validFileName } from "@/lib/browserPractice";
 import { useQuestEmit } from "@/features/quests/useQuestEngine";
+import { SHORTCUT_QUEST_DEFS, SHORTCUT_QUEST_MAP } from "@/types/shortcutQuests";
+import ShortcutCoach from "./ShortcutCoach";
+import ChromeWindow, { ChromeIcon } from "./apps/ChromeWindow";
+import AiWindow, { AiIcon } from "./apps/AiWindow";
 import FingerGuide from "./FingerGuide";
 import WrongClickHint from "./WrongClickHint";
 
@@ -25,12 +29,13 @@ interface WinDesktopProps {
   freePractice?: boolean;
 }
 
-type OpenApp = "mypc" | "edge" | "hangul" | "excel" | "ppt" | "settings" | "notepad" | null;
+type OpenApp = "mypc" | "edge" | "chrome" | "ai" | "hangul" | "excel" | "ppt" | "settings" | "notepad" | null;
 
 const QUEST_APP_MAP: Partial<Record<QuestType, OpenApp>> = {
   "close-mypc": "mypc",
   "wheel-scroll": "mypc",
   "window-move-resize": "mypc",
+  "shift-select": "mypc", "permanent-delete": "mypc", "folder-user": "mypc", "folder-documents": "mypc", "folder-programs": "mypc",
   "close-edge": "edge",
   "hangul-typing": "hangul",
   "hangul-font-size": "hangul",
@@ -52,6 +57,11 @@ const QUEST_APP_MAP: Partial<Record<QuestType, OpenApp>> = {
   "ppt-font-family": "ppt",
   "ppt-image": "ppt",
   "ppt-image-resize": "ppt",
+  "edge-inprivate": "edge", "chrome-incognito": "chrome", "chrome-har-jobs": "chrome", "chrome-har-bids": "chrome",
+  "chrome-sync": "chrome", "chrome-extension": "chrome", "chrome-devmode": "chrome",
+  "power-mode": "settings", "windows-backup": "settings",
+  "ai-ask": "ai", "ai-attach-har": "ai", "ai-data-check": "ai", "ai-ready-check": "ai", "folder-claude": "mypc",
+  ...Object.fromEntries(SHORTCUT_QUEST_DEFS.filter(d => d.app).map(d => [d.id, d.app])),
 };
 
 // App-internal quests where finger guide should NOT show
@@ -64,6 +74,11 @@ const APP_INTERNAL_QUESTS: QuestType[] = [
   "type-url",
   "edge-favorite-add","edge-favorite-open","edge-download-file","edge-download-reveal","edge-download-move","edge-download-location","edge-find-text","edge-restore-tab",
   "wheel-scroll", "window-move-resize",
+  "shift-select", "permanent-delete", "folder-user", "folder-documents", "folder-programs",
+  ...SHORTCUT_QUEST_DEFS.map(d => d.id),
+  "edge-inprivate", "chrome-incognito", "chrome-har-jobs", "chrome-har-bids",
+  "chrome-sync", "chrome-extension", "chrome-devmode", "power-mode", "windows-backup",
+  "ai-ask", "ai-attach-har", "ai-data-check", "ai-ready-check", "folder-claude",
 ];
 
 // Finger positions are anchored to the actual clickable center of each target.
@@ -88,7 +103,7 @@ const FINGER_POSITIONS: Partial<Record<QuestType, { x: string; y: string; label:
   "open-mypc": desktopIconFinger(0),
   "close-mypc": { ...WINDOW_CLOSE_POS, label: "X를 눌러 닫기!", delay: 2000 },
   "close-edge": { ...WINDOW_CLOSE_POS, label: "X를 눌러 닫기!", delay: 2000 },
-  "drag-drop": { x: "88px", y: "344px", label: "이 파일을 끌어요!", delay: 3000 },
+  "drag-drop": { x: "88px", y: "344px", label: "이 파일을 끄세요", delay: 3000 },
   "open-hangul": desktopIconFinger(2),
   "open-excel": desktopIconFinger(3),
   "open-ppt": desktopIconFinger(4),
@@ -158,7 +173,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
   const notify = (text:string) => setNotice(text);
   const openSettings = (page='system') => { setSettingsPage(page); setOpenApp('settings');setQuickSettingsOpen(false);setContextMenuOpen(false);setStartMenuOpen(false); };
   useEffect(() => { if(!notice)return;const t=setTimeout(()=>setNotice(''),4000);return()=>clearTimeout(t); },[notice]);
-  useEffect(() => { try {localStorage.setItem('win-background', background);} catch {setNotice('배경을 이 브라우저에 저장할 수 없어요.');} },[background]);
+  useEffect(() => { try {localStorage.setItem('win-background', background);} catch {setNotice('배경을 이 브라우저에 저장할 수 없습니다.');} },[background]);
   useEffect(() => { const handler=(event:Event)=>{const d=(event as CustomEvent).detail||{};if(typeof d.background==='string')setBackground(d.background);if(Number.isFinite(d.volume))setVolume(d.volume);if(Number.isFinite(d.brightness))setBrightness(d.brightness);if(typeof d.wifi==='boolean')setWifiEnabled(d.wifi);if(typeof d.bluetooth==='boolean')setBluetooth(d.bluetooth);if(typeof d.network==='string'){setWifiSelected(d.network||null);setWifiConnected(!!d.network&&d.wifi!==false);}};window.addEventListener('win-settings-changed',handler);return()=>window.removeEventListener('win-settings-changed',handler); },[]);
   const [startMenuOpen, setStartMenuOpen] = useState(false);
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
@@ -168,7 +183,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
   );
   const activateApp = (app:OpenApp) => {
     setOpenApp(app); setStartMenuOpen(false);
-    if(app && ['mypc','edge','hangul','excel','ppt'].includes(app))emit({type:'APP_OPENED',app:app as 'mypc'|'edge'|'hangul'|'excel'|'ppt'});
+    if(app && ['mypc','edge','chrome','ai','hangul','excel','ppt'].includes(app))emit({type:'APP_OPENED',app:app as 'mypc'|'edge'|'chrome'|'ai'|'hangul'|'excel'|'ppt'});
   };
   const [minimizedApp, setMinimizedApp] = useState<OpenApp>(null);
   useEffect(() => { if(openApp)setRunningApps(prev=>prev.includes(openApp)?prev:[...prev,openApp]); },[openApp]);
@@ -257,7 +272,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
   }, []);
 
   const koreanTime = useKoreanClock();
-  useEffect(()=>{const reveal=(event:Event)=>{const id=(event as CustomEvent<{fileId?:string}>).detail?.fileId;if(typeof id!=='string')return;const file=loadPracticeFiles().find(f=>f.id===id&&f.kind==='file'&&!f.deleted);if(!file){setNotice('연습 파일을 찾을 수 없습니다. 다운로드 목록을 새로 확인하세요.');return;}try{localStorage.setItem('win-explorer-reveal-file',id);localStorage.setItem('win-explorer-open-folder',file.parent);}catch{setNotice('폴더 열기를 저장하지 못했어요. 탐색기에서 다운로드 폴더를 선택하세요.');}setOpenApp('mypc');setStartMenuOpen(false);};window.addEventListener('win-explorer-reveal',reveal);return()=>window.removeEventListener('win-explorer-reveal',reveal);},[]);
+  useEffect(()=>{const reveal=(event:Event)=>{const id=(event as CustomEvent<{fileId?:string}>).detail?.fileId;if(typeof id!=='string')return;const file=loadPracticeFiles().find(f=>f.id===id&&f.kind==='file'&&!f.deleted);if(!file){setNotice('연습 파일을 찾을 수 없습니다. 다운로드 목록을 새로 확인하세요.');return;}try{localStorage.setItem('win-explorer-reveal-file',id);localStorage.setItem('win-explorer-open-folder',file.parent);}catch{setNotice('폴더 열기를 저장하지 못했습니다. 탐색기에서 다운로드 폴더를 선택하세요.');}setOpenApp('mypc');setStartMenuOpen(false);};window.addEventListener('win-explorer-reveal',reveal);return()=>window.removeEventListener('win-explorer-reveal',reveal);},[]);
 
   useLayoutEffect(()=>{
     const root=desktopRootRef.current,area=root?.querySelector<HTMLElement>('.desktop-area');if(!root||!area)return;
@@ -389,10 +404,10 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
     const pos = { x: e.clientX - rect.left, y: e.clientY - rect.top };
     // Tiered hint messages (elementary-friendly, escalating)
     let msg = "";
-    if (n === 1) msg = "앗, 그곳은 아니에요. 임무를 한 번 더 읽어 볼까요?";
-    else if (n === 2) msg = WRONG_CLICK_HINTS[currentQuestType] || "임무에 나온 그림을 찾아보세요.";
-    else if (n === 3) msg = "정답 위치를 반짝이게 표시할게요. 잘 살펴봐요.";
-    else msg = "손가락 안내를 보여 줄게요. 그대로 따라해 봐요!";
+    if (n === 1) msg = "그곳이 아닙니다. 실습 안내를 한 번 더 읽어 보세요.";
+    else if (n === 2) msg = WRONG_CLICK_HINTS[currentQuestType] || "실습에 나온 그림을 찾아보세요.";
+    else if (n === 3) msg = "정답 위치를 반짝이게 표시하겠습니다. 잘 살펴보세요.";
+    else msg = "손가락 안내를 보여 드리겠습니다. 그대로 따라 하세요.";
     setWrongHint({ visible: true, pos });
     if (wrongHintTimerRef.current !== null) clearTimeout(wrongHintTimerRef.current);
     wrongHintTimerRef.current = setTimeout(() => {
@@ -634,7 +649,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
       star: ["click"],
       mypc: ["double-click", "open-mypc"],
       desktop: ["right-click", "create-file"],
-      start: ["start-menu", "shutdown"],
+      start: ["start-menu", "shutdown", "sleep"],
       file: ["delete-file"],
       folder: ["rename-folder"],
       edge: ["open-browser", "type-url"],
@@ -845,7 +860,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
-                        if(!validFileName(folderName.trim())){notify('파일 이름에 쓸 수 없는 문자나 예약어가 있어요.');return;}
+                        if(!validFileName(folderName.trim())){notify('파일 이름에 쓸 수 없는 문자나 예약어가 있습니다.');return;}
                         setRenamingFolder(false);
                         if (currentQuestType === "rename-folder" && folderName.trim() && folderName.trim() !== "새 폴더") {
                           triggerSuccess();
@@ -891,7 +906,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
                 );
               })}
               <div className="basis-full text-[10px] text-yellow-200 mt-1">
-                Ctrl 키를 누른 채로 파일을 두 개 이상 클릭하세요! ({multiSelected.size}/2)
+                Ctrl 키를 누른 채로 파일을 두 개 이상 클릭하세요. ({multiSelected.size}/2)
               </div>
             </div>
           )}
@@ -912,7 +927,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
             >
               <AppIcon name="folder" size={48} />
               <span className="text-xs text-white font-display">
-                {dropSuccess ? "성공! ✨" : "여기에 넣어주세요!"}
+                {dropSuccess ? "성공! ✨" : "여기에 놓으세요"}
               </span>
             </div>
 
@@ -987,7 +1002,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
             >
               <CtxItem icon={<Eye size={16} />} label="보기" />
               <CtxItem icon={<ArrowDownUp size={16} />} label="정렬 기준" />
-              <CtxItem icon={<RotateCw size={16} />} label="새로 고침" onClick={()=>{setContextMenuOpen(false);notify("바탕 화면을 새로 고쳤어요. 파일이 삭제되지는 않아요.");}} />
+              <CtxItem icon={<RotateCw size={16} />} label="새로 고침" onClick={()=>{setContextMenuOpen(false);notify("바탕 화면을 새로 고쳤습니다. 파일이 삭제되지는 않습니다.");}} />
               <div className="border-t border-gray-100 my-0.5" />
               <div className="relative" onMouseEnter={() => setSubMenuOpen(true)} onMouseLeave={() => setSubMenuOpen(false)}
                 onClick={() => setSubMenuOpen(true)}>
@@ -1094,6 +1109,14 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
               onQuestComplete={triggerSuccess}
             /></div>
           )}
+          {runningApps.includes("ai") && (
+            <div key="ai" className="absolute inset-0" style={{display:openApp==="ai"?"block":"none"}}>
+            <AiWindow onClose={() => handleCloseApp("ai")} onMinimize={() => handleMinimize("ai")} /></div>
+          )}
+          {runningApps.includes("chrome") && (
+            <div key="chrome" className="absolute inset-0" style={{display:openApp==="chrome"?"block":"none"}}>
+            <ChromeWindow onClose={() => handleCloseApp("chrome")} onMinimize={() => handleMinimize("chrome")} /></div>
+          )}
           {runningApps.includes("edge") && (
             <div key="edge" className="absolute inset-0" style={{display:openApp==="edge"?"block":"none"}}>
             <EdgeWindow
@@ -1118,7 +1141,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
             <PowerPointWindow active={openApp==="ppt"} onClose={() => handleCloseApp("ppt")} onMinimize={() => handleMinimize("ppt")} currentQuestType={currentQuestType} onQuestComplete={triggerSuccess} /></div>
           )}
           {runningApps.includes('settings') && <div key="settings" className="absolute inset-0" style={{display:openApp==='settings'?'block':'none'}}><SettingsWindow onClose={()=>handleCloseApp('settings')} onMinimize={()=>handleMinimize('settings')} initialPage={settingsPage} onBackgroundChange={setBackground} onVolumeChange={setVolume}/></div>}
-          {runningApps.includes('notepad') && <div key="notepad" className="absolute inset-0" style={{display:openApp==='notepad'?'block':'none'}}><WindowFrame title="제목 없음 - 메모장" icon={<AppIcon name="notepad" size={16}/>}  onClose={()=>handleCloseApp('notepad')} onMinimize={()=>handleMinimize('notepad')} toolbar={<div className="flex gap-3 px-3 py-2 text-xs"><button onClick={()=>{try{localStorage.setItem('win-notepad',notepad);notify('메모를 저장했어요.');}catch{notify('저장 공간을 확인하세요.');}}}>저장</button><button onClick={()=>{try{setNotepad(localStorage.getItem('win-notepad')||'');}catch{notify('저장된 메모를 읽을 수 없어요.');}}}>열기</button><button onClick={()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([notepad],{type:'text/plain;charset=utf-8'}));a.download='탐험대 메모.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}}>텍스트 파일 다운로드</button></div>}><textarea aria-label="메모장 문서" onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();try{localStorage.setItem("win-notepad",notepad);notify("메모를 저장했어요.");}catch{notify("저장할 수 없습니다. 텍스트 파일 다운로드를 이용하세요.");}}}} placeholder="여기에 글을 입력하세요." className="flex-1 min-h-64 p-4 resize-none outline-none select-text" value={notepad} onChange={e=>setNotepad(e.target.value)}/></WindowFrame></div>}
+          {runningApps.includes('notepad') && <div key="notepad" className="absolute inset-0" style={{display:openApp==='notepad'?'block':'none'}}><WindowFrame title="제목 없음 - 메모장" icon={<AppIcon name="notepad" size={16}/>}  onClose={()=>handleCloseApp('notepad')} onMinimize={()=>handleMinimize('notepad')} toolbar={<div className="flex gap-3 px-3 py-2 text-xs"><button onClick={()=>{try{localStorage.setItem('win-notepad',notepad);notify('메모를 저장했습니다.');}catch{notify('저장 공간을 확인하세요.');}}}>저장</button><button onClick={()=>{try{setNotepad(localStorage.getItem('win-notepad')||'');}catch{notify('저장된 메모를 읽을 수 없습니다.');}}}>열기</button><button onClick={()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([notepad],{type:'text/plain;charset=utf-8'}));a.download='탐험대 메모.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}}>텍스트 파일 다운로드</button></div>}><textarea aria-label="메모장 문서" onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();try{localStorage.setItem("win-notepad",notepad);notify("메모를 저장했습니다.");}catch{notify("저장할 수 없습니다. 텍스트 파일 다운로드를 이용하세요.");}}}} placeholder="여기에 글을 입력하세요." className="flex-1 min-h-64 p-4 resize-none outline-none select-text" value={notepad} onChange={e=>setNotepad(e.target.value)}/></WindowFrame></div>}
         </AnimatePresence>
       </div>
 
@@ -1175,7 +1198,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
                 <div className="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center">
                   <span className="text-xs font-bold text-blue-600">나</span>
                 </div>
-                <span className="text-xs text-gray-700">학생</span>
+                <span className="text-xs text-gray-700">사용자</span>
               </div>
               <button
                 onClick={() => setShutdownStep(2)}
@@ -1194,14 +1217,14 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
                   exit={{ opacity: 0, y: 5 }}
                   className="absolute bottom-full right-4 mb-2 bg-white rounded-lg border border-gray-200 shadow-xl py-1 min-w-[150px]"
                 >
-                  <button onClick={()=>{setPowerState("sleep");setStartMenuOpen(false);}} className="w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-gray-100">절전</button>
+                  <button onClick={()=>{setPowerState("sleep");setStartMenuOpen(false);if(emit({type:"SYSTEM_SLEEP"})==="ignore"&&currentQuestType==="sleep")triggerSuccess();}} className="w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-gray-100">절전</button>
                   <button
                     onClick={handleShutdown}
                     className={`w-full text-left px-3 py-2 text-xs hover:bg-red-50 ${
                       currentQuestType === "shutdown" ? "bg-red-50 font-bold text-red-600 animate-pulse-highlight" : "text-gray-700"
                     }`}
                   ><WindowsGlyph name="power" size={16} className="inline-block mr-2" />시스템 종료</button>
-                  <button onClick={()=>{setOpenApp(null);setRunningApps([]);setStartMenuOpen(false);setShutdownStep(0);notify("연습용 PC를 다시 시작했어요. 저장한 파일은 남아 있어요.");}} className="w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-gray-100">다시 시작</button>
+                  <button onClick={()=>{setOpenApp(null);setRunningApps([]);setStartMenuOpen(false);setShutdownStep(0);notify("연습용 PC를 다시 시작했습니다. 저장한 파일은 남아 있습니다.");}} className="w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-gray-100">다시 시작</button>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -1243,8 +1266,20 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
           >
             <AppIcon name="edge" size={24} />
           </button>
+          <button aria-label="Chrome" title="Chrome" data-taskbar-app="chrome"
+            onClick={(e) => { e.stopPropagation(); activateApp("chrome"); }}
+            className={`p-2 rounded-md hover:bg-white/10 transition-colors ${currentQuestType === "chrome-open" ? "animate-pulse-highlight" : ""}`}
+          >
+            <ChromeIcon size={24} />
+          </button>
+          <button aria-label="AI 도우미" title="AI 도우미" data-taskbar-app="ai"
+            onClick={(e) => { e.stopPropagation(); activateApp("ai"); }}
+            className={`p-2 rounded-md hover:bg-white/10 transition-colors ${currentQuestType === "ai-open" ? "animate-pulse-highlight" : ""}`}
+          >
+            <AiIcon size={24} />
+          </button>
           <button title="작업 보기" aria-label="작업 보기" onClick={()=>setTaskView(v=>!v)} className="p-2 hover:bg-white/60 rounded"><WindowsGlyph name="task-view" size={24}/></button>
-          {runningApps.filter(a=>!['edge','mypc'].includes(a)).map(a=><button key={a} title={a} aria-label={{hangul:'한글',excel:'Excel',ppt:'PowerPoint',settings:'설정',notepad:'메모장'}[a]||a} onClick={()=>setOpenApp(openApp===a?null:a)} className={`px-2 py-1 rounded text-xs ${openApp===a?'bg-white border-b-2 border-blue-600':'hover:bg-white/50'}`}><AppIcon name={a==='hangul'?'hangul':a==='excel'?'excel':a==='ppt'?'powerpoint':a==='settings'?'settings':'notepad'} size={24}/></button>)}
+          {runningApps.filter(a=>!['edge','mypc','chrome','ai'].includes(a)).map(a=><button key={a} title={a} aria-label={{hangul:'한글',excel:'Excel',ppt:'PowerPoint',settings:'설정',notepad:'메모장'}[a]||a} onClick={()=>setOpenApp(openApp===a?null:a)} className={`px-2 py-1 rounded text-xs ${openApp===a?'bg-white border-b-2 border-blue-600':'hover:bg-white/50'}`}><AppIcon name={a==='hangul'?'hangul':a==='excel'?'excel':a==='ppt'?'powerpoint':a==='settings'?'settings':'notepad'} size={24}/></button>)}
 
         </div>
         <div className="win-native-taskbar-tray flex items-center gap-1 text-gray-700 text-xs">
@@ -1318,7 +1353,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
                         <span className="text-xs text-gray-500 w-8 text-right">{volume}</span>
                       </div>
                       {currentQuestType === "volume-control" && (
-                        <p className="mt-2 text-[11px] text-blue-600 text-center">🎯 슬라이더를 50까지 옮겨주세요!</p>
+                        <p className="mt-2 text-[11px] text-blue-600 text-center">🎯 슬라이더를 50까지 옮기세요</p>
                       )}
                     </div>
                     <div className="flex justify-end pt-3">
@@ -1426,7 +1461,8 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
         </AnimatePresence>
       </div>
 
-      {taskView&&<div className="absolute inset-0 z-[95] bg-slate-800/80 backdrop-blur-md p-8 flex flex-col items-center justify-center gap-4" onClick={()=>setTaskView(false)}><h2 className="text-white text-xl">열려 있는 앱</h2><div className="flex flex-wrap gap-3">{runningApps.map(a=><button key={a} onClick={e=>{e.stopPropagation();setOpenApp(a);setTaskView(false);if(currentQuestType==='shortcut-alt-tab'&&runningApps.length>=2&&a!==openApp)triggerSuccess();}} className="bg-white rounded-xl p-6 shadow">{{mypc:'파일 탐색기',edge:'Edge',hangul:'한글',excel:'Excel',ppt:'PowerPoint',settings:'설정',notepad:'메모장'}[a]}</button>)}</div><p className="text-white/80 text-xs">실제 Alt+Tab은 기기가 처리할 수 있어요. 이 화면에서 앱을 선택해 전환하세요.</p></div>}
+      {SHORTCUT_QUEST_MAP[currentQuestType]&&<ShortcutCoach def={SHORTCUT_QUEST_MAP[currentQuestType]} emit={emit}/>}
+      {taskView&&<div className="absolute inset-0 z-[95] bg-slate-800/80 backdrop-blur-md p-8 flex flex-col items-center justify-center gap-4" onClick={()=>setTaskView(false)}><h2 className="text-white text-xl">열려 있는 앱</h2><div className="flex flex-wrap gap-3">{runningApps.map(a=><button key={a} onClick={e=>{e.stopPropagation();setOpenApp(a);setTaskView(false);if(currentQuestType==='shortcut-alt-tab'&&runningApps.length>=2&&a!==openApp)triggerSuccess();}} className="bg-white rounded-xl p-6 shadow">{{mypc:'파일 탐색기',edge:'Edge',hangul:'한글',excel:'Excel',ppt:'PowerPoint',settings:'설정',notepad:'메모장'}[a]}</button>)}</div><p className="text-white/80 text-xs">실제 Alt+Tab은 기기가 처리할 수 있습니다. 이 화면에서 앱을 선택해 전환하세요.</p></div>}
       {nightLight&&<div className="absolute inset-0 bg-amber-400/10 pointer-events-none z-[90]"/>}
       {notice&&<div role="status" className="absolute bottom-16 left-1/2 -translate-x-1/2 z-[110] bg-white shadow-xl border rounded-xl px-5 py-3 text-sm max-w-[90%]">{notice}</div>}
       {powerState!=='on'&&<div className="absolute inset-0 z-[96] bg-[#102447] text-white flex flex-col gap-5 items-center justify-center"><WindowsGlyph name="power" size={42}/><h2 className="text-2xl">{powerState==='off'?'연습용 PC가 종료되었습니다':'절전 모드입니다'}</h2><p className="text-sm">실제 컴퓨터 전원은 바뀌지 않습니다.</p><button className="bg-white text-blue-800 rounded-lg px-6 py-3" onClick={()=>{setPowerState('on');setShutdownStep(0);}}>연습용 PC 켜기</button></div>}
@@ -1453,7 +1489,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
               >
                 🎉
               </motion.div>
-              <p className="font-display text-2xl text-green-600">미션 성공!</p>
+              <p className="font-display text-2xl text-green-600">잘하셨습니다</p>
             </motion.div>
           </motion.div>
         )}
@@ -1486,7 +1522,7 @@ const DesktopIcon = ({
 );
 
 const CtxItem = ({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick?:()=>void }) => (
-  <button onClick={onClick} disabled={!onClick} title={!onClick?"파일 탐색기에서 연습할 수 있어요.":label} className="w-full text-left px-3 py-1.5 text-xs flex items-center gap-2 text-gray-700 hover:bg-blue-50 transition-colors">
+  <button onClick={onClick} disabled={!onClick} title={!onClick?"파일 탐색기에서 연습할 수 있습니다.":label} className="w-full text-left px-3 py-1.5 text-xs flex items-center gap-2 text-gray-700 hover:bg-blue-50 transition-colors">
     <span className="flex shrink-0 items-center justify-center" style={{width:16,height:16}} aria-hidden="true">{icon}</span> {label}
   </button>
 );

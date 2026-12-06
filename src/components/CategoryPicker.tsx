@@ -36,13 +36,13 @@ const CategoryPicker = ({ quests, onPick, onBack }: CategoryPickerProps) => {
             <ArrowLeft className="w-4 h-4" /> 뒤로
           </button>
           <h1 className="text-primary-foreground font-display text-lg sm:text-xl">
-            🧑‍🏫 함께 배울 주제를 골라요
+            🧑‍🏫 함께 배울 주제를 고르세요
           </h1>
         </div>
 
         <div className="bg-card rounded-2xl p-3 sm:p-4 shadow-card overflow-y-auto">
           <p className="text-sm text-muted-foreground mb-3 px-1">
-            원하는 주제를 눌러 그 주제의 임무부터 함께 연습해요.
+            원하는 주제를 눌러 그 주제의 실습부터 함께 연습합니다.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
             {cats.map(cat => {
@@ -58,7 +58,7 @@ const CategoryPicker = ({ quests, onPick, onBack }: CategoryPickerProps) => {
                   <span className="text-3xl leading-none" aria-hidden>{cat.emoji}</span>
                   <span className="flex-1 min-w-0">
                     <span className="flex items-center gap-1.5">
-                      <span className="font-display text-base text-foreground truncate">{cat.label}</span>
+                      <span className="font-display text-base text-foreground truncate">{cat.level}단계 · {cat.label}</span>
                       {complete && <CheckCircle2 className="w-4 h-4 text-accent shrink-0" aria-label="모두 완료" />}
                     </span>
                     <span className="block text-xs text-muted-foreground mt-0.5 line-clamp-2">
