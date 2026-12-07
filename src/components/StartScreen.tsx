@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, ClipboardCheck, Keyboard, GraduationCap, ListChecks, MousePointer2, Play, RotateCcw, Star, UserRound } from "lucide-react";
+import { ArrowRight, BookOpen, ClipboardCheck, Keyboard, ListChecks, MousePointer2, Play, RotateCcw, Star, UserRound } from "lucide-react";
 import { QUESTS } from "@/types/quest";
 import bloomWallpaper from "@/assets/windows11-bloom-light.jpg";
 import "./StartScreen.css";
@@ -93,11 +93,6 @@ const StartScreen = ({
             <button type="button" onClick={onTyping} className="welcome-secondary">
               <span className="welcome-action-icon"><Keyboard size={21} aria-hidden="true" /></span>
               <span><strong>한글 타자 연습</strong><small>문장이 점점 길어집니다. 최고 기록에 도전해 보세요</small></span>
-              <ArrowRight size={16} aria-hidden="true" />
-            </button>
-            <button type="button" onClick={onTeacher} className="welcome-secondary">
-              <span className="welcome-action-icon"><GraduationCap size={22} aria-hidden="true" /></span>
-              <span><strong>강사와 함께 배우기</strong><small>오늘 배울 주제로 바로 시작합니다</small></span>
               <ArrowRight size={16} aria-hidden="true" />
             </button>
           </nav>

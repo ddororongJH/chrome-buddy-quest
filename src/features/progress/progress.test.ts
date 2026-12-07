@@ -22,10 +22,10 @@ describe('saved learning progress', () => {
     const result=parseProgress(saved({questsState:[{id:QUESTS[0].id,completed:true,starsEarned:4},{id:QUESTS[0].id,completed:false,starsEarned:3},{id:'unknown',completed:true,starsEarned:3}]}));
     expect(result.questsState).toEqual([{id:QUESTS[0].id,completed:false,starsEarned:0}]);
   });
-  it('retains valid teacher/free practice and completed state', () => {
+  it('falls back from the disabled teacher mode and keeps completed state', () => {
     const result=parseProgress(saved({screen:'complete',learningMode:'teacher',teacherCategory:'sc-sheet',practiceQuestId:'sc-xl-edit',questsState:QUESTS.map(q=>({id:q.id,completed:true,starsEarned:3}))}));
     expect(result.screen).toBe('complete');
-    expect(result.learningMode).toBe('teacher');
+    expect(result.learningMode).toBe('story');
     expect(result.teacherCategory).toBe('sc-sheet');
     expect(result.practiceQuestId).toBe('sc-xl-edit');
     expect(result.currentQuest).toBe(QUESTS.length-1);

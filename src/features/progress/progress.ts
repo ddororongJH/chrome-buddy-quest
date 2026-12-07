@@ -30,7 +30,7 @@ export function parseProgress(raw: string | null): SavedProgress | null {
     const questsState = [...states.values()];
     const firstUnfinished = QUESTS.findIndex(q => !states.get(q.id)?.completed);
     const currentQuest = firstUnfinished < 0 ? QUESTS.length - 1 : firstUnfinished;
-    const mode: LearningMode = ['story','free-practice','teacher'].includes(value.learningMode) ? value.learningMode : 'story';
+    const mode: LearningMode = ['story','free-practice'].includes(value.learningMode) ? value.learningMode : 'story';
     const categories = new Set(QUESTS.map(q=>q.category));
     return {
       version:2, questsState, currentQuest,
