@@ -11,7 +11,7 @@ const QuestSheet = ({ open, onOpenChange, children }: QuestSheetProps) => (
   <Sheet open={open} onOpenChange={onOpenChange}>
     <SheetContent
       side="left"
-      className="p-0 w-[320px] sm:w-[360px] max-w-[85vw] flex flex-col"
+      className="z-[150] p-0 w-[320px] sm:w-[360px] max-w-[85vw] flex flex-col"
     >
       <SheetHeader className="px-4 pt-4 pb-2 shrink-0">
         <SheetTitle className="font-display text-base">📋 실습 목록</SheetTitle>

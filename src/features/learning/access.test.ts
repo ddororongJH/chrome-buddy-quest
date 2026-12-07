@@ -13,11 +13,12 @@ describe('learning access', () => {
     const data=quests();data.forEach(q=>{if(q.category==='mouse')q.completed=true;});
     expect(computeStoryUnlockedCategories(data)).toEqual(['mouse','windows']);
   });
-  it('permits completed replays but prevents jumping to a future story task', () => {
+  it('lets a story learner jump ahead to any task', () => {
     const data=quests();data[0].completed=true;
     expect(canAccessQuest(data[0],0,'story',data,null,1)).toBe(true);
     expect(canAccessQuest(data[1],1,'story',data,null,1)).toBe(true);
-    expect(canAccessQuest(data[2],2,'story',data,null,1)).toBe(false);
+    expect(canAccessQuest(data[2],2,'story',data,null,1)).toBe(true);
+    expect(canAccessQuest(data[data.length-1],data.length-1,'story',data,null,1)).toBe(true);
   });
   it('free practice opens everything and teacher mode stays within the chosen category', () => {
     const data=quests();const excel=data.findIndex(q=>q.category==='sc-sheet');

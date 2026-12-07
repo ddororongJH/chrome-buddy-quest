@@ -196,7 +196,8 @@ const Index = () => {
     closePraise();
     if (learningMode === "story") {
       if (replayQuestIndex !== null) { setReplayQuestIndex(null); return; }
-      const firstUnfinished = nextStoryIndex(quests, startLevel);
+      const after = quests.findIndex((q, i) => i > idx && !q.completed);
+      const firstUnfinished = after >= 0 ? after : nextStoryIndex(quests, startLevel);
       if (firstUnfinished >= 0) setCurrentQuest(firstUnfinished);
       else setScreen("complete");
       return;

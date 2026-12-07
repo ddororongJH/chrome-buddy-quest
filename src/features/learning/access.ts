@@ -39,15 +39,12 @@ export function unlockedCategoriesForMode(
   mode: LearningMode,
   storyUnlocked: string[]
 ): string[] {
-  if (mode === "story") return storyUnlocked;
   return QUEST_CATEGORIES.map(c => c.id);
 }
 
-/**
- * Should individual quests be locked based on story progress?
- */
-export function strictQuestOrder(mode: LearningMode): boolean {
-  return mode === "story";
+/** Learners may already know a later topic, so no mode locks quests behind earlier ones. */
+export function strictQuestOrder(_mode: LearningMode): boolean {
+  return false;
 }
 
 export function canAccessQuest(
@@ -60,8 +57,5 @@ export function canAccessQuest(
 ): boolean {
   if (mode === "free-practice") return true;
   if (mode === "teacher") return !teacherCategory || quest.category === teacherCategory;
-  // story: same rule the panel uses — allow current or already completed or earlier
-  if (quest.completed) return true;
-  if (index <= storyCurrentQuest) return true;
-  return false;
+  return true;
 }
