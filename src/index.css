@@ -254,5 +254,6 @@ button:focus-visible,[role="button"]:focus-visible,input:focus-visible,select:fo
  .explorer-detail-row.grid,.explorer-detail-heading{grid-template-columns:minmax(0,1fr)}
  .explorer-detail-row.grid>span:not(:first-child),.explorer-detail-heading>span:not(:first-child){display:none}
  .explorer-location-nav{width:96px}
+ .explorer-tree{display:none}
  .explorer-main{padding:8px}
 }
