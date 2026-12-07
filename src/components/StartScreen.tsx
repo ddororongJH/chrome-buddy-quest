@@ -1,3 +1,4 @@
+import NotATestBanner from "./NotATestBanner";
 import { ArrowRight, BookOpen, ClipboardCheck, Keyboard, ListChecks, MousePointer2, Play, RotateCcw, Star, UserRound } from "lucide-react";
 import { QUESTS } from "@/types/quest";
 import bloomWallpaper from "@/assets/windows11-bloom-light.jpg";
@@ -37,6 +38,7 @@ const StartScreen = ({
 
   return (
     <main className="windows-welcome" style={{ backgroundImage: `url(${bloomWallpaper})` }}>
+      <NotATestBanner className="mb-3 max-w-[580px]" />
       <section className="welcome-window" aria-labelledby="welcome-title">
         <header className="welcome-titlebar">
           <span className="welcome-brand">

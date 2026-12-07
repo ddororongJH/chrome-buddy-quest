@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import NotATestBanner from "./NotATestBanner";
 import { ArrowLeft, ArrowRight, RotateCcw, Trophy } from "lucide-react";
 import { gradeTyping, loadTypingBest, saveTypingBest, TYPING_ROUNDS, type TypingBest, type TypingResult } from "@/features/typing/typing";
 
@@ -73,6 +74,7 @@ const TypingGame = ({ onBack }: { onBack: () => void }) => {
 
   return (
     <main className="min-h-[100dvh] bg-slate-100 p-4 sm:p-6 text-slate-900">
+      <NotATestBanner className="mx-auto mb-3 max-w-2xl" />
       <div className="mx-auto w-full max-w-3xl">
         <div className="flex items-center justify-between gap-3">
           <button type="button" onClick={onBack} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-sm text-slate-700 hover:bg-slate-200">

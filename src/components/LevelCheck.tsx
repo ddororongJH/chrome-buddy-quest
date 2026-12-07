@@ -1,4 +1,5 @@
 import { useState } from "react";
+import NotATestBanner from "./NotATestBanner";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { QUEST_LEVELS } from "@/types/quest";
 import {
@@ -31,6 +32,7 @@ const LevelCheck = ({ onStart, onBack }: LevelCheckProps) => {
     const rec = QUEST_LEVELS.find(l => l.level === recommended);
     return (
       <main className="min-h-[100dvh] bg-slate-100 p-4 sm:p-6 text-slate-900">
+      <NotATestBanner className="mx-auto mb-3 max-w-2xl" />
         <div className="mx-auto w-full max-w-2xl">
           <button type="button" onClick={() => setShowResult(false)} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-sm text-slate-700 hover:bg-slate-200">
             <ArrowLeft className="h-4 w-4" /> 답 고치기
@@ -71,6 +73,7 @@ const LevelCheck = ({ onStart, onBack }: LevelCheckProps) => {
 
   return (
     <main className="min-h-[100dvh] bg-slate-100 p-4 sm:p-6 text-slate-900">
+      <NotATestBanner className="mx-auto mb-3 max-w-2xl" />
       <div className="mx-auto w-full max-w-2xl">
         <button type="button" onClick={onBack} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-sm text-slate-700 hover:bg-slate-200">
           <ArrowLeft className="h-4 w-4" /> 처음 화면으로
