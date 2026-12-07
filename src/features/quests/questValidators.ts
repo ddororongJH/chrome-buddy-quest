@@ -98,6 +98,7 @@ export const QUEST_VALIDATORS: Partial<Record<QuestType, QuestValidator>> = {
   "ai-attach-har": on("AI_MESSAGE_SENT", (e) => (e.attachment === "har" ? "pass" : "ignore")),
   "ai-data-check": on("AI_DATA_SORTED", (e) => (e.correct ? "pass" : "ignore")),
   "ai-ready-check": on("AI_READINESS_CHECKED", (e) => (e.total > 0 ? "pass" : "ignore")),
+  "ai-github-signup": on("AI_GITHUB_CHECKED", (e) => (e.joined ? "pass" : "ignore")),
   "close-edge": on("APP_CLOSED", (e) => (e.app === "edge" ? "pass" : "wrong")),
 
   "volume-control": on("VOLUME_CHANGED", (e) => (e.value === 50 ? "pass" : "ignore")),

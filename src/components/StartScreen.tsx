@@ -75,7 +75,7 @@ const StartScreen = ({
             {hasProgress ? (
               <button type="button" onClick={onLevelCheck} className="welcome-secondary">
                 <span className="welcome-action-icon"><ClipboardCheck size={21} aria-hidden="true" /></span>
-                <span><strong>내 수준 다시 확인하기</strong><small>열두 문항으로 시작할 단계를 다시 정합니다</small></span>
+                <span><strong>내 수준 다시 확인하기</strong><small>열세 문항으로 시작할 단계를 다시 정합니다</small></span>
                 <ArrowRight size={16} aria-hidden="true" />
               </button>
             ) : (

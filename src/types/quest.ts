@@ -91,6 +91,7 @@ export type QuestType =
   | "ai-attach-har"
   | "ai-data-check"
   | "ai-ready-check"
+  | "ai-github-signup"
   | ShortcutQuestType;
 
 export const QUEST_LEVELS: { level: number; label: string; summary: string }[] = [
@@ -213,6 +214,7 @@ export const WRONG_CLICK_HINTS: Record<QuestType, string> = {
   "ai-attach-har": "입력 칸 왼쪽의 종이 클립 단추를 눌러 .har 파일을 고른 뒤, 부탁할 말을 적고 보내세요.",
   "ai-data-check": "AI 도우미 창 위쪽의 '자료 넣기 전 확인' 을 누르고, 다섯 자료를 모두 고른 뒤 '확인' 을 누르세요.",
   "ai-ready-check": "AI 도우미 창 위쪽의 '맡기기 전 점검' 을 누르고 다섯 물음에 모두 답하세요.",
+  "ai-github-signup": "AI 도우미 창 위쪽의 'GitHub 가입' 을 누르고, 가입을 마친 뒤 '가입을 마쳤습니다' 를 고르세요.",
   ...(Object.fromEntries(SHORTCUT_QUEST_DEFS.map(d => [d.id, shortcutHint(d)])) as Record<ShortcutQuestType, string>),
 };
 
@@ -608,5 +610,18 @@ export const QUESTS: Omit<Quest, "completed" | "starsEarned">[] = [
     instruction: "AI 도우미 창 위쪽의 '맡기기 전 점검' 을 누르고, 내 업무 하나를 떠올리며 다섯 물음에 모두 답하세요.",
     points: 20, type: "ai-ready-check", category: "ai",
     hint: "정답은 없습니다. 다섯 물음에 모두 답하면 됩니다.", termKey: "folder",
+  },
+  {
+    id: "ai-github-signup", title: "GitHub 가입하기 (Claude Code 준비)", description: "GitHub 는 파일과 작업 기록을 인터넷에 보관하는 서비스입니다. Claude Code 로 작업한 내용을 보관하고 이어서 쓰려면 GitHub 계정이 있어야 합니다. 가입은 무료입니다.",
+    instruction: "AI 도우미 창 위쪽의 'GitHub 가입' 을 누르고, 'GitHub 가입 화면 열기' 로 실제 사이트에서 가입한 뒤 돌아와 '가입을 마쳤습니다' 를 고르세요. 이미 가입했다면 바로 고르면 됩니다.",
+    points: 20, type: "ai-github-signup", category: "ai",
+    hint: "Google 계정이 있으면 'Continue with Google' 로 가입하는 것이 가장 쉽습니다. 비밀번호를 새로 만들지 않아도 됩니다.", termKey: "url",
+    steps: [
+      "AI 도우미 창 위쪽의 'GitHub 가입' 을 누릅니다.",
+      "'GitHub 가입 화면 열기' 를 누릅니다. 실제 브라우저의 새 탭에 github.com 이 열립니다.",
+      "'Continue with Google' 을 누르고 평소 쓰는 Google 계정을 고릅니다.",
+      "화면 안내에 따라 사용자 이름(영문 아이디)을 정하고 가입을 마칩니다.",
+      "이 화면으로 돌아와 '가입을 마쳤습니다' 를 고릅니다.",
+    ],
   },
 ];

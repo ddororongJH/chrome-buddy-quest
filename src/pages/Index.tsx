@@ -394,6 +394,9 @@ const Index = () => {
           </button>
         </div>
       )}
+      <button type="button" onClick={changeMode} className="fixed bottom-16 left-16 z-[60] inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-slate-300 bg-white/95 px-3.5 py-2 text-sm font-medium text-slate-800 shadow-lg hover:bg-white">
+        <span aria-hidden="true">←</span> 처음으로 돌아가기
+      </button>
       <div className="flex-1 min-h-0 relative overflow-hidden">
         <WinDesktop
           key={desktopKey}

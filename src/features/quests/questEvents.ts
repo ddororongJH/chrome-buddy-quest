@@ -63,6 +63,7 @@ export type LearningEvent =
   | { type: "AI_MESSAGE_SENT"; length: number; attachment: "none" | "har" | "other" }
   | { type: "AI_DATA_SORTED"; correct: boolean }
   | { type: "AI_READINESS_CHECKED"; yes: number; total: number }
+  | { type: "AI_GITHUB_CHECKED"; joined: boolean }
   | { type: "SHORTCUT_PRESSED"; shortcut: ShortcutId; context?: AppName }
   | { type: "VOLUME_CHANGED"; value: number }
   | { type: "WIFI_CONNECTED"; ssid: string; password?: string }
@@ -111,6 +112,7 @@ export const APP_FOR_QUEST: Partial<Record<QuestType, AppName>> = {
   "ai-attach-har": "ai",
   "ai-data-check": "ai",
   "ai-ready-check": "ai",
+  "ai-github-signup": "ai",
   "folder-claude": "mypc",
   "hangul-typing": "hangul",
   "hangul-font-size": "hangul",

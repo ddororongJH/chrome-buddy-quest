@@ -8,7 +8,7 @@ export const LEVEL_ANSWERS: { id: LevelAnswer; label: string }[] = [
   { id: "never", label: "해 본 적이 없습니다" },
 ];
 
-export const LEVEL_CHECK_QUESTIONS: { id: string; level: number; text: string }[] = [
+export const LEVEL_CHECK_QUESTIONS: { id: string; level: number; text: string; answers?: Record<LevelAnswer, string> }[] = [
   { id: "l1-open", level: 1, text: "바탕 화면의 아이콘을 더블클릭해 프로그램을 열고, 창을 잠시 내렸다가(최소화) 다시 꺼낼 수 있습니다." },
   { id: "l1-move", level: 1, text: "창의 크기를 줄이거나 창을 옆으로 옮길 수 있습니다." },
   { id: "l2-download", level: 2, text: "인터넷에서 받은 파일이 어느 폴더에 저장되는지 알고, 바로 찾을 수 있습니다." },
@@ -21,6 +21,7 @@ export const LEVEL_CHECK_QUESTIONS: { id: string; level: number; text: string }[
   { id: "l5-capture", level: 5, text: "Win+Shift+S 로 화면의 필요한 부분만 캡처할 수 있습니다." },
   { id: "l6-ask", level: 6, text: "ChatGPT, Claude, Gemini 같은 AI에 글로 부탁해 답을 받아 본 적이 있습니다." },
   { id: "l6-data", level: 6, text: "AI에 넣으면 안 되는 자료(개인정보, 비공개 문서)를 가려낼 수 있습니다." },
+  { id: "l6-github", level: 6, text: "GitHub(github.com)에 회원가입이 되어 있습니까?", answers: { can: "가입되어 있습니다", unsure: "잘 모르겠습니다", never: "가입한 적이 없습니다" } },
 ];
 
 export type LevelStatus = "ok" | "review" | "new";

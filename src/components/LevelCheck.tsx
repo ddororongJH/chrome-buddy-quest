@@ -95,7 +95,7 @@ const LevelCheck = ({ onStart, onBack }: LevelCheckProps) => {
                       <label key={a.id} className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${picked ? "border-[#0067c0] bg-blue-50 text-[#004e91]" : "border-slate-300 hover:bg-slate-50"}`}>
                         <input type="radio" name={q.id} className="sr-only" checked={picked} onChange={() => setAnswers(prev => ({ ...prev, [q.id]: a.id }))} />
                         <span className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${picked ? "border-[#0067c0] bg-[#0067c0] text-white" : "border-slate-400"}`} aria-hidden="true">{picked && <Check className="h-3 w-3" />}</span>
-                        {a.label}
+                        {q.answers?.[a.id] ?? a.label}
                       </label>
                     );
                   })}

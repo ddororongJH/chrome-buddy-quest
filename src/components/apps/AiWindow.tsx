@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bot, Paperclip, Send, X } from "lucide-react";
+import { Bot, ExternalLink, Paperclip, Send, X } from "lucide-react";
 import WindowFrame from "./WindowFrame";
 import { useQuestEmit } from "@/features/quests/useQuestEngine";
 import { downloadPracticeFile, loadPracticeFiles, type PracticeFile } from "@/lib/browserPractice";
@@ -7,7 +7,8 @@ import { HAR_SOURCES, buildHar, harSourceForHost, requestsFor, type HarSource } 
 
 interface AiWindowProps { onClose: () => void; onMinimize?: () => void; initialTab?: Tab }
 
-type Tab = "chat" | "data" | "ready";
+type Tab = "chat" | "data" | "ready" | "github";
+type GithubState = "joined" | "already" | "later";
 interface Message { id: number; from: "me" | "ai"; text: string; file?: string; table?: HarSource; soonest?: string }
 
 export const AiIcon = ({ size = 16 }: { size?: number }) => (
@@ -46,6 +47,7 @@ const AiWindow = ({ onClose, onMinimize, initialTab = "chat" }: AiWindowProps) =
   const [sorted, setSorted] = useState<Record<string, boolean>>({});
   const [checked, setChecked] = useState(false);
   const [ready, setReady] = useState<Record<number, boolean>>({});
+  const [github, setGithub] = useState<GithubState | null>(null);
   const seq = useRef(0);
   const readyRef = useRef<Record<number, boolean>>({});
   const end = useRef<HTMLDivElement>(null);
@@ -94,6 +96,10 @@ const AiWindow = ({ onClose, onMinimize, initialTab = "chat" }: AiWindowProps) =
     setReady(next);
     if (Object.keys(next).length === READY_ITEMS.length) emit({ type: "AI_READINESS_CHECKED", yes: Object.values(next).filter(Boolean).length, total: READY_ITEMS.length });
   };
+  const answerGithub = (state: GithubState) => {
+    setGithub(state);
+    emit({ type: "AI_GITHUB_CHECKED", joined: state !== "later" });
+  };
   const yesCount = Object.values(ready).filter(Boolean).length;
   const readyDone = Object.keys(ready).length === READY_ITEMS.length;
   const tabBtn = (id: Tab, label: string) => (
@@ -105,7 +111,7 @@ const AiWindow = ({ onClose, onMinimize, initialTab = "chat" }: AiWindowProps) =
     <WindowFrame title="AI 도우미 (연습용)" icon={<AiIcon />} onClose={onClose} onMinimize={onMinimize}>
       <div className="relative flex h-full min-h-0 flex-col bg-[#faf9f5] text-xs text-slate-800">
         <div role="tablist" aria-label="AI 도우미 화면" className="flex shrink-0 border-b bg-white">
-          {tabBtn("chat", "대화")}{tabBtn("data", "자료 넣기 전 확인")}{tabBtn("ready", "맡기기 전 점검")}
+          {tabBtn("chat", "대화")}{tabBtn("data", "자료 넣기 전 확인")}{tabBtn("ready", "맡기기 전 점검")}{tabBtn("github", "GitHub 가입")}
         </div>
         {notice && <div role="status" className="flex shrink-0 justify-between gap-2 bg-blue-50 px-3 py-2 text-blue-900">{notice}<button type="button" aria-label="메시지 닫기" onClick={() => setNotice("")}><X size={14} /></button></div>}
 
@@ -184,6 +190,36 @@ const AiWindow = ({ onClose, onMinimize, initialTab = "chat" }: AiWindowProps) =
               </li>
             ))}</ol>
             {readyDone && <p role="status" className="mt-3 rounded-lg bg-amber-50 p-3 leading-relaxed text-amber-900">'예' 가 {yesCount}개입니다. {yesCount === READY_ITEMS.length ? "작게 시험해 보기 좋은 일입니다. 한 건만 맡겨 보고 결과를 원본과 대조하세요." : "'아니요' 인 항목부터 먼저 정리한 뒤에 맡기는 편이 안전합니다. 특히 2번과 3번이 '아니요' 이면 맡기지 않습니다."}</p>}
+          </div>
+        )}
+
+        {tab === "github" && (
+          <div className="min-h-0 flex-1 overflow-auto p-3 leading-relaxed">
+            <p className="text-slate-600">Claude Code 로 작업한 내용을 보관하고 이어서 쓰려면 GitHub 계정이 필요합니다. 가입은 무료이고, 한 번만 하면 됩니다.</p>
+            <div className="mt-2 rounded-lg border border-slate-200 bg-white p-3">
+              <p className="text-sm font-semibold">1. 실제 GitHub 사이트에서 가입합니다</p>
+              <p className="mt-1 text-slate-600">아래 단추를 누르면 실제 브라우저의 새 탭에 github.com 이 열립니다. 이 연습 화면은 그대로 남아 있습니다.</p>
+              <a href="https://github.com/signup" target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#1f2328] px-4 py-2 text-sm text-white hover:bg-black"><ExternalLink size={14} aria-hidden="true" />GitHub 가입 화면 열기<span className="sr-only"> (새 탭)</span></a>
+              <div className="mt-2 rounded bg-blue-50 p-2 text-blue-900">
+                <p className="font-semibold">Google 계정으로 가입하기를 권합니다</p>
+                <p>가입 화면에서 'Continue with Google' 을 누르고 평소 쓰는 Google 계정을 고르세요. 비밀번호를 새로 만들지 않아도 되고, 이메일 확인도 간단합니다.</p>
+              </div>
+              <ul className="mt-2 list-disc pl-4 text-slate-600">
+                <li>사용자 이름(Username)은 영문과 숫자로 정합니다. 나중에 바꿀 수 있습니다.</li>
+                <li>화면이 영어로 나옵니다. 크롬에서 마우스 오른쪽 단추 → '한국어로 번역' 을 쓰면 편합니다.</li>
+                <li>요금제를 묻는 화면이 나오면 무료(Free)를 고릅니다.</li>
+                <li>이 연습 화면에는 실제 비밀번호를 적지 않습니다.</li>
+              </ul>
+            </div>
+            <div className="mt-2 rounded-lg border border-slate-200 bg-white p-3">
+              <p className="text-sm font-semibold">2. 가입을 마쳤으면 알려 주세요</p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="GitHub 가입 상태">
+                <button type="button" role="radio" aria-checked={github === "joined"} className={choice(github === "joined")} onClick={() => answerGithub("joined")}>가입을 마쳤습니다</button>
+                <button type="button" role="radio" aria-checked={github === "already"} className={choice(github === "already")} onClick={() => answerGithub("already")}>이미 가입되어 있습니다</button>
+                <button type="button" role="radio" aria-checked={github === "later"} className={choice(github === "later")} onClick={() => answerGithub("later")}>나중에 하겠습니다</button>
+              </div>
+              {github && <p role="status" className="mt-2 rounded bg-amber-50 p-2 text-amber-900">{github === "later" ? "괜찮습니다. Claude Code 를 쓰기 전까지만 가입해 두면 됩니다. 가입한 뒤 이 화면에서 다시 골라 주세요." : "준비가 끝났습니다. 가입할 때 쓴 Google 계정과 사용자 이름을 기억해 두세요. Claude Code 에서 GitHub 를 연결할 때 씁니다."}</p>}
+            </div>
           </div>
         )}
 
