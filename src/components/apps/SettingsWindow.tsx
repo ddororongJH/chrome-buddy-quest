@@ -72,6 +72,8 @@ const Card = ({ icon, title, description, children, onClick }: { icon?: ReactNod
   return onClick ? <button type="button" className="ws-card ws-card-button" onClick={onClick}>{body}</button> : <div className="ws-card">{body}</div>;
 };
 interface SettingsWindowProps { onClose: () => void; onMinimize?: () => void; initialPage?: string; onBackgroundChange?: (value: string) => void; onVolumeChange?: (value: number) => void; }
+const DEVICE_SPECS = [["장치 이름", "탐험대-PC"], ["프로세서", "Intel(R) Core(TM) i5 (연습용 예시)"], ["설치된 RAM", "16.0GB"], ["저장소", "512GB SSD"], ["시스템 종류", "64비트 운영 체제, x64 기반 프로세서"]] as const;
+const WINDOWS_SPECS = [["에디션", "Windows 11 Pro"], ["버전", "26H2"]] as const;
 export default function SettingsWindow({ onClose, onMinimize, initialPage = "home", onBackgroundChange, onVolumeChange }: SettingsWindowProps) {
   const emit = useQuestEmit();
   const authFormId = useId();
@@ -120,6 +122,13 @@ export default function SettingsWindow({ onClose, onMinimize, initialPage = "hom
   }, [updateState]);
   useEffect(() => { if (updateState === "checking" && updateProgress === 100) { setUpdateState("done"); mark("update"); } }, [updateProgress, updateState]);
   const mark = (id: string) => setCompleted(list => list.includes(id) ? list : [...list, id]);
+  const copySpecs = (part: "device" | "windows") => {
+    const rows = part === "device" ? DEVICE_SPECS : WINDOWS_SPECS;
+    const text = [part === "device" ? "장치 사양" : "Windows 사양", ...rows.map(([k, v]) => `${k}: ${v}`)].join("\n");
+    void navigator.clipboard?.writeText(text).catch(() => {});
+    setNotice(`${part === "device" ? "장치 사양" : "Windows 사양"}을 복사했습니다. 메신저나 문서에 Ctrl+V 로 붙여 넣으면 됩니다.`);
+    emit({ type: "SPECS_COPIED", part });
+  };
   const go = (id: string) => { setHistory(list => [...list, page]); setPage(id); setSearch(""); setNotice(""); };
   const back = () => { setPage(history[history.length - 1] || "home"); setHistory(list => list.slice(0, -1)); };
   const patch = (changes: Partial<WindowsPreferences>) => {
@@ -210,7 +219,7 @@ export default function SettingsWindow({ onClose, onMinimize, initialPage = "hom
           {page === "accessibility" && <><h2>미리 보기</h2><div className="ws-card"><p>탐험대원 여러분, 반가워요!<br />글자를 읽기 편한 크기로 조절해 보세요.</p></div><div className="ws-card ws-stack">{slider("scale", "텍스트 크기", 100, 150)}</div><p className="ws-muted">이 설정 창의 텍스트 크기를 100~150%로 조절합니다. 브라우저 전체 확대와는 별개입니다.</p><Card title="텍스트 크기 복원"><button className="ws-button" onClick={() => patch({ scale: 100 })}>100%로 복원</button></Card></>}
           {page === "privacy" && <><div className="ws-security-note"><Shield size={20} /><p>필요한 기능에만 권한을 허용하세요. 아래 항목은 권한 설정 연습이며, 실제 브라우저의 카메라·마이크 권한은 별도로 요청됩니다.</p></div><h2>앱 사용 권한</h2>{([{ key: "camera" as const, title: "카메라", description: "촬영할 때만 사용을 허용합니다." }, { key: "microphone" as const, title: "마이크", description: "녹음이 필요할 때 허용합니다." }, { key: "location" as const, title: "위치", description: "현재 위치가 꼭 필요한지 먼저 확인합니다." }]).map(item => <Card key={item.key} title={item.title} description={item.description}><Switch label={`${item.title} 연습 권한`} value={prefs[item.key]} onChange={() => { patch({ [item.key]: !prefs[item.key] }); dispatchAction("permission-changed"); }} /></Card>)}</>}
           {page === "update" && <><div className="ws-update-hero"><Shield size={64} className="ws-blue" /><div><h2>{updateState === "checking" ? "업데이트 확인 중…" : updateState === "done" ? "최신 상태입니다 (연습 결과)" : "업데이트를 확인해 보세요"}</h2><p>Windows 업데이트 절차 연습</p></div></div><Card title="업데이트 확인" description="실제 업데이트 파일을 내려받거나 설치하지 않습니다."><button className="ws-button ws-primary" disabled={updateState === "checking"} onClick={() => { setUpdateProgress(0); setUpdateState("checking"); }}>업데이트 확인</button></Card>{updateState === "checking" && <div className="ws-progress" role="progressbar" aria-label="연습 업데이트 확인" aria-valuenow={updateProgress} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${updateProgress}%` }} /></div>}{updateState === "done" && <div className="ws-message"><Check size={17} />확인 연습을 마쳤습니다. 실제 PC에서는 교실 선생님의 안내에 따라 업데이트하세요.</div>}<Card title="Windows 버전 확인" description="현재 학습 화면의 기준 버전을 확인합니다." onClick={() => go("about")} /></>}
-          {page === "about" && <><h2>장치 사양 (연습)</h2><div className="ws-specs"><dl><dt>장치 이름</dt><dd>탐험대-PC</dd><dt>사용자</dt><dd>탐험대원 · 로컬 연습 계정</dd><dt>시스템 종류</dt><dd>웹 기반 Windows 학습 시뮬레이터</dd></dl></div><h2>Windows 사양 (화면 기준)</h2><div className="ws-specs"><dl><dt>에디션</dt><dd>Windows 11 학습용 모의 환경</dd><dt>버전</dt><dd>26H2 (2026 Update)</dd><dt>기준 확인일</dt><dd>2026년 11월 2일</dd></dl></div><p className="ws-muted">현재 PC의 실제 사양을 읽은 결과가 아닙니다. Windows·Office의 일부 기본 동작을 학습할 수 있도록 구성했습니다.</p><a className="ws-source" href="https://learn.microsoft.com/en-us/windows/release-health/status-windows-11-26h2" target="_blank" rel="noreferrer"><CircleHelp size={16} />Microsoft 공식 버전 안내</a></>}
+          {page === "about" && <><div className="ws-spec-head"><h2>장치 사양</h2><button type="button" className="ws-button" onClick={() => copySpecs("device")}>복사</button></div><div className="ws-specs"><dl>{DEVICE_SPECS.map(([k, v]) => <div key={k} className="contents"><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div><div className="ws-spec-head"><h2>Windows 사양</h2><button type="button" className="ws-button" onClick={() => copySpecs("windows")}>복사</button></div><div className="ws-specs"><dl>{WINDOWS_SPECS.map(([k, v]) => <div key={k} className="contents"><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div><p className="ws-muted">연습용 예시 값입니다. 지금 쓰는 PC의 실제 사양을 읽은 것이 아닙니다. 실제 컴퓨터에서는 시작 단추를 마우스 오른쪽으로 누르고 '시스템' 을 고르면 이 화면이 열립니다. Windows 버전만 빨리 볼 때는 Win+R 을 누르고 winver 를 입력합니다.</p><a className="ws-source" href="https://learn.microsoft.com/en-us/windows/release-health/status-windows-11-26h2" target="_blank" rel="noreferrer"><CircleHelp size={16} />Microsoft 공식 버전 안내</a></>}
         </>}
       </main>
       {authKind && <ViewportDialog

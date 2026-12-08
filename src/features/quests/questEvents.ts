@@ -60,6 +60,7 @@ export type LearningEvent =
   | { type: "EXTENSION_DEV_MODE"; on: boolean }
   | { type: "POWER_MODE_CHANGED"; mode: "efficiency" | "balanced" | "performance" }
   | { type: "BACKUP_FOLDER_CHANGED"; folder: string; on: boolean }
+  | { type: "SPECS_COPIED"; part: "device" | "windows" }
   | { type: "AI_MESSAGE_SENT"; length: number; attachment: "none" | "har" | "other" }
   | { type: "AI_DATA_SORTED"; correct: boolean }
   | { type: "AI_READINESS_CHECKED"; yes: number; total: number }

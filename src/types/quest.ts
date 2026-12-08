@@ -84,6 +84,8 @@ export type QuestType =
   | "chrome-extension"
   | "chrome-devmode"
   | "power-mode"
+  | "pc-specs"
+  | "windows-version"
   | "windows-backup"
   | "ai-open"
   | "ai-ask"
@@ -129,6 +131,7 @@ export const TERMS: Record<string, { term: string; meaning: string; emoji: strin
   save: { term: "저장", meaning: "작업한 내용을 컴퓨터에 보관하는 것입니다. 저장하지 않으면 사라질 수 있습니다.", emoji: "💾" },
   shutdown: { term: "시스템 종료", meaning: "컴퓨터를 안전하게 끄는 방법입니다. 시작 → 전원 → 시스템 종료 순서로 하세요.", emoji: "🔴" },
   volume: { term: "볼륨(소리 크기)", meaning: "스피커에서 나오는 소리의 크기입니다. 작업 표시줄의 🔊 아이콘에서 조절할 수 있습니다.", emoji: "🔊" },
+  specs: { term: "사양", meaning: "컴퓨터의 성능 목록입니다. 프로세서(CPU)는 계산 속도, 메모리(RAM)는 한 번에 여러 일을 하는 힘, 버전은 Windows 가 얼마나 최신인지를 뜻합니다.", emoji: "🖥️" },
   wifi: { term: "와이파이(Wi-Fi)", meaning: "선 없이 인터넷에 연결하는 방법입니다. 네트워크를 선택하고 비밀번호를 입력하면 연결됩니다.", emoji: "📶" },
   shortcut: { term: "단축키", meaning: "키보드 두 개 이상을 동시에 눌러서 빠르게 명령하는 방법입니다. 예: Ctrl+C는 복사입니다.", emoji: "⌨️" },
 };
@@ -207,6 +210,8 @@ export const WRONG_CLICK_HINTS: Record<QuestType, string> = {
   "chrome-extension": "웹 스토어에서 프로그램 하나를 고른 뒤 'Chrome에 추가' → '확장 프로그램 추가' 순서입니다.",
   "chrome-devmode": "점 세 개(⋮) 메뉴 → 확장 프로그램 관리 화면의 오른쪽 위에 '개발자 모드' 스위치가 있습니다.",
   "power-mode": "설정 → 시스템 → 전원 & 배터리 → 전원 모드에서 '최고의 전력 효율성' 을 고르세요.",
+  "pc-specs": "설정 → 시스템 → 정보에서 '장치 사양' 옆의 '복사' 를 누르세요.",
+  "windows-version": "설정 → 시스템 → 정보에서 'Windows 사양' 옆의 '복사' 를 누르세요.",
   "windows-backup": "설정 → 계정 → Windows 백업에서 '문서' 스위치를 켜세요.",
   "ai-open": "화면 맨 아래 작업 표시줄에서 주황색 네모 안의 로봇 아이콘을 누르세요.",
   "ai-ask": "아래쪽 입력 칸에 열 글자 이상 적고 Enter 를 누르세요.",
@@ -510,6 +515,30 @@ export const QUESTS: Omit<Quest, "completed" | "starsEarned">[] = [
       "'전원 & 배터리' 를 누릅니다.",
       "'전원 모드' 의 세 가지 선택지와 설명을 읽습니다.",
       "'최고의 전력 효율성' 을 고릅니다.",
+    ],
+  },
+  {
+    id: "pc-specs", title: "내 PC 사양 보기", description: "프로세서(CPU), 메모리(RAM), 64비트인지를 확인합니다. 새 프로그램을 설치할 수 있는지 볼 때나, 전산 담당자에게 고장을 알릴 때 필요합니다.",
+    instruction: "설정 창에서 시스템 → '정보' 를 열고, '장치 사양' 을 읽은 뒤 옆의 '복사' 를 누르세요.",
+    points: 15, type: "pc-specs", category: "settings",
+    hint: "실제 컴퓨터에서는 시작 단추를 마우스 오른쪽으로 누르고 '시스템' 을 고르면 같은 화면이 바로 열립니다.", termKey: "specs",
+    steps: [
+      "설정 창 왼쪽에서 '시스템' 을 누릅니다. 실제 컴퓨터에서는 시작 → 설정으로 엽니다.",
+      "목록 맨 아래의 '정보' 를 누릅니다.",
+      "'장치 사양' 에서 프로세서, 설치된 RAM, 시스템 종류를 읽습니다.",
+      "'장치 사양' 옆의 '복사' 를 누릅니다. 메신저나 문서에 Ctrl+V 로 붙여 넣을 수 있습니다.",
+    ],
+  },
+  {
+    id: "windows-version", title: "Windows 버전 확인하기", description: "같은 Windows 11 이라도 버전(예: 24H2, 25H2)에 따라 메뉴와 기능이 다릅니다. 프로그램 설치 안내나 전산 담당자가 '윈도우 버전이 뭐예요?' 하고 물을 때 여기서 확인합니다.",
+    instruction: "설정 창에서 시스템 → '정보' 를 열고, 'Windows 사양' 의 에디션과 버전을 읽은 뒤 옆의 '복사' 를 누르세요.",
+    points: 15, type: "windows-version", category: "settings",
+    hint: "더 빠른 방법: 실제 컴퓨터에서 Win+R 을 누르고 winver 를 입력한 뒤 Enter 를 누르면 버전 창이 뜹니다.", termKey: "specs",
+    steps: [
+      "설정 창 왼쪽에서 '시스템' 을 누릅니다.",
+      "목록 맨 아래의 '정보' 를 누릅니다.",
+      "'Windows 사양' 에서 에디션(Home, Pro 등)과 버전을 읽습니다.",
+      "'Windows 사양' 옆의 '복사' 를 누릅니다.",
     ],
   },
   {
