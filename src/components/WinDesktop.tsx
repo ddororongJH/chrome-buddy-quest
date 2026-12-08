@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect, useLayoutEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Star as StarIcon, ChevronRight, Lock, Check, ChevronLeft, Eye, ArrowDownUp, RotateCw, Copy, Scissors, Pencil, Info, Link } from "lucide-react";
+import { Star as StarIcon, ChevronRight, Lock, Check, ChevronLeft, Eye, ArrowDownUp, RotateCw, Copy, Scissors, Pencil, Info, Link, RadioTower } from "lucide-react";
 import { AppIcon } from "./icons/WindowsIcon";
 import { WindowsGlyph } from "./icons/WindowsGlyph";
 import "./WinDesktopIcons.css";
@@ -59,7 +59,7 @@ const QUEST_APP_MAP: Partial<Record<QuestType, OpenApp>> = {
   "ppt-image-resize": "ppt",
   "edge-inprivate": "edge", "chrome-incognito": "chrome", "chrome-har-jobs": "chrome", "chrome-har-bids": "chrome",
   "chrome-sync": "chrome", "chrome-extension": "chrome", "chrome-devmode": "chrome",
-  "power-mode": "settings", "pc-specs": "settings", "windows-version": "settings", "windows-backup": "settings",
+  "power-mode": "settings", "pc-specs": "settings", "windows-version": "settings",
   "ai-ask": "ai", "ai-attach-har": "ai", "ai-data-check": "ai", "ai-ready-check": "ai", "ai-github-signup": "ai", "folder-claude": "mypc",
   ...Object.fromEntries(SHORTCUT_QUEST_DEFS.filter(d => d.app).map(d => [d.id, d.app])),
 };
@@ -77,7 +77,7 @@ const APP_INTERNAL_QUESTS: QuestType[] = [
   "shift-select", "permanent-delete", "folder-user", "folder-documents", "folder-programs",
   ...SHORTCUT_QUEST_DEFS.map(d => d.id),
   "edge-inprivate", "chrome-incognito", "chrome-har-jobs", "chrome-har-bids",
-  "chrome-sync", "chrome-extension", "chrome-devmode", "power-mode", "pc-specs", "windows-version", "windows-backup",
+  "chrome-sync", "chrome-extension", "chrome-devmode", "power-mode", "pc-specs", "windows-version",
   "ai-ask", "ai-attach-har", "ai-data-check", "ai-ready-check", "ai-github-signup", "folder-claude",
 ];
 
@@ -159,6 +159,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
   const [brightness, setBrightness] = useState(() => getWindowsPreferences().brightness);
   const [bluetooth, setBluetooth] = useState(() => getWindowsPreferences().bluetooth);
   const [airplane, setAirplane] = useState(false);
+  const [hotspot, setHotspot] = useState(false);
   const [nightLight, setNightLight] = useState(false);
   const [wifiEnabled, setWifiEnabled] = useState(() => getWindowsPreferences().wifi);
   const [muted, setMuted] = useState(false);
@@ -324,7 +325,24 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
       setFolderName("새 폴더");
       setRenamingFolder(false);
     }
+    if (currentQuestType === "wifi-on") {
+      setWifiEnabled(false);
+      setAirplane(false);
+      setWifiConnected(false);
+      setWifiSelected(null);
+      updateWindowsPreferences({ wifi: false, network: "" });
+    }
+    if (currentQuestType === "hotspot-on") {
+      setWifiEnabled(true);
+      setAirplane(false);
+      setWifiSelected("우리집 WiFi");
+      setWifiConnected(true);
+      setHotspot(false);
+      updateWindowsPreferences({ wifi: true, network: "우리집 WiFi" });
+    }
     if (currentQuestType === "wifi-connect") {
+      setWifiEnabled(true);
+      setAirplane(false);
       setWifiSelected(null);
       setWifiPassword("");
       setWifiConnected(false);
@@ -657,8 +675,9 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
       excel: ["open-excel"],
       ppt: ["open-ppt"],
       volume: ["volume-control"],
-      wifi: ["wifi-connect"],
-      quickSettings: ["volume-control", "wifi-connect"],
+      wifi: ["wifi-connect", "wifi-on"],
+      hotspot: ["hotspot-on"],
+      quickSettings: ["volume-control", "wifi-connect", "wifi-on", "hotspot-on"],
     };
     return map[target]?.includes(currentQuestType) || false;
   };
@@ -711,6 +730,8 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
     }
   }, [startSearch, currentQuestType, triggerSuccess]);
 
+  const [hotspotNote, setHotspotNote] = useState("");
+  const wifiTurnedOn = () => { setHotspotNote(""); if (emit({ type: "WIFI_TOGGLED", on: true }) === "ignore" && currentQuestType === "wifi-on") triggerSuccess(); };
   const handleWifiConnect = () => {
     if (wifiEnabled && !airplane && ((wifiSelected === "우리집 WiFi" && wifiPassword === "12345678") || (wifiSelected === "학교 연습 Wi-Fi" && wifiPassword === "class2026") || wifiSelected === "공개 연습망")) {
       setWifiConnected(true);
@@ -1329,14 +1350,17 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
                         active={wifiConnected}
                         chevron
                         highlight={isHighlighted("wifi")}
-                        onClick={() => setWifiSubOpen(true)} onToggle={()=>{setWifiEnabled(v=>!v);setWifiConnected(false);updateWindowsPreferences({wifi:!wifiEnabled,network:""});}}
+                        onClick={() => setWifiSubOpen(true)} onToggle={()=>{const next=!wifiEnabled;setWifiEnabled(next);setWifiConnected(false);if(!next)setHotspot(false);updateWindowsPreferences({wifi:next,network:""});if(next&&!airplane)wifiTurnedOn();}}
                       />
                       <QSTile icon={<WindowsGlyph name="bluetooth" size={20} />} label={bluetooth?"Bluetooth 켜짐":"Bluetooth"} active={bluetooth} onClick={()=>{setBluetooth(v=>!v);updateWindowsPreferences({bluetooth:!bluetooth});}} />
-                      <QSTile icon={<WindowsGlyph name="airplane" size={20} />} label="비행기 모드" active={airplane} onClick={()=>{setAirplane(v=>!v);setWifiConnected(false);updateWindowsPreferences({wifi:airplane,network:""});}} />
+                      <QSTile icon={<WindowsGlyph name="airplane" size={20} />} label="비행기 모드" active={airplane} onClick={()=>{const next=!airplane;setAirplane(next);setWifiConnected(false);if(next)setHotspot(false);updateWindowsPreferences({wifi:!next&&wifiEnabled,network:""});if(!next&&wifiEnabled)wifiTurnedOn();}} />
+                      <QSTile icon={<RadioTower size={20} />} label="모바일 핫스팟" active={hotspot} highlight={isHighlighted("hotspot")} onClick={()=>{if(!wifiEnabled||airplane||!wifiConnected){setHotspotNote("핫스팟을 켜려면 먼저 Wi-Fi 에 연결되어 있어야 합니다.");return;}const next=!hotspot;setHotspot(next);setHotspotNote("");if(emit({type:"HOTSPOT_TOGGLED",on:next})==="ignore"&&next&&currentQuestType==="hotspot-on")triggerSuccess();}} />
                       <QSTile icon={<WindowsGlyph name="night-light" size={20} />} label="야간 모드" active={nightLight} onClick={()=>setNightLight(v=>!v)} />
                       <QSTile icon={<WindowsGlyph name="accessibility" size={20} />} label="접근성" chevron onClick={()=>openSettings("accessibility")} />
                       <QSTile icon={<WindowsGlyph name="cast" size={20} />} label="디스플레이" chevron onClick={()=>openSettings("display")} />
                     </div>
+                    {hotspotNote && <p role="status" className="-mt-2 mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-900">{hotspotNote}</p>}
+                    {hotspot && <div className="-mt-2 mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] leading-relaxed text-blue-900"><strong>모바일 핫스팟 켜짐 (연습)</strong><br />다른 기기에서 Wi-Fi 목록의 「탐험대-PC 핫스팟」 을 고르고 암호 <span className="font-mono">practice2026</span> 를 넣으면 이 노트북의 인터넷을 함께 씁니다.</div>}
                     <label className="flex items-center gap-3 text-xs mb-3"> <WindowsGlyph name="brightness" size={20} /> <input aria-label="밝기" className="flex-1 accent-blue-600" type="range" min="20" max="100" value={brightness} onChange={e=>{setBrightness(Number(e.target.value));updateWindowsPreferences({brightness:Number(e.target.value)});}}/><span>{brightness}</span></label>
                     {/* Volume slider */}
                     <div className="border-t border-gray-200 pt-3">
@@ -1371,7 +1395,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
                       <WindowsGlyph name="wifi" size={16} className="text-blue-500" />
                       <span className="font-display text-sm text-gray-800">Wi-Fi 네트워크</span>
                     </div>
-                    <label className="flex items-center justify-between text-sm mb-3">Wi-Fi <input aria-label="Wi-Fi 켜기" type="checkbox" checked={wifiEnabled&&!airplane} onChange={e=>{setWifiEnabled(e.target.checked);updateWindowsPreferences({wifi:e.target.checked,...(!e.target.checked?{network:""}:{})});setAirplane(false);if(!e.target.checked)setWifiConnected(false);}}/></label>
+                    <label className="flex items-center justify-between text-sm mb-3">Wi-Fi <input aria-label="Wi-Fi 켜기" type="checkbox" checked={wifiEnabled&&!airplane} onChange={e=>{setWifiEnabled(e.target.checked);updateWindowsPreferences({wifi:e.target.checked,...(!e.target.checked?{network:""}:{})});setAirplane(false);if(!e.target.checked){setWifiConnected(false);setHotspot(false);}else wifiTurnedOn();}}/></label>
                     {!wifiEnabled||airplane?<p className="p-3 text-sm">Wi-Fi가 꺼져 있습니다.</p>:null}
                     {!wifiSelected && !wifiConnected && wifiEnabled && !airplane && (
                       <div className="space-y-1">

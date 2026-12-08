@@ -50,7 +50,9 @@ export type QuestType =
   | "edge-restore-tab"
   | "close-edge"
   | "volume-control"
+  | "wifi-on"
   | "wifi-connect"
+  | "hotspot-on"
   | "shortcut-copy"
   | "shortcut-paste"
   | "shortcut-save"
@@ -86,7 +88,6 @@ export type QuestType =
   | "power-mode"
   | "pc-specs"
   | "windows-version"
-  | "windows-backup"
   | "ai-open"
   | "ai-ask"
   | "folder-claude"
@@ -167,6 +168,8 @@ export const WRONG_CLICK_HINTS: Record<QuestType, string> = {
   "edge-restore-tab": "연습 사이트를 연 탭을 닫은 다음 Ctrl+Shift+T 또는 닫은 탭 다시 열기를 사용하세요.",
   "close-edge": "Edge 창의 오른쪽 위 X 버튼을 누르세요.",
   "volume-control": "작업 표시줄 오른쪽의 🔊 아이콘을 눌러 슬라이더를 50 까지 옮기세요.",
+  "wifi-on": "작업 표시줄 오른쪽의 🌐 아이콘을 누르고, 빠른 설정의 Wi-Fi 단추 왼쪽 부분을 눌러 파랗게 켜세요.",
+  "hotspot-on": "작업 표시줄 오른쪽의 🌐 아이콘을 누르고, 빠른 설정의 '모바일 핫스팟' 단추를 누르세요.",
   "wifi-connect": "🌐 아이콘 → '우리집 WiFi' → 비밀번호 12345678 → 연결 순서입니다.",
   "shortcut-copy": "Ctrl 을 누른 채로 C 를 누르세요.",
   "shortcut-paste": "Ctrl 을 누른 채로 V 를 누르세요.",
@@ -212,7 +215,6 @@ export const WRONG_CLICK_HINTS: Record<QuestType, string> = {
   "power-mode": "설정 → 시스템 → 전원 & 배터리 → 전원 모드에서 '최고의 전력 효율성' 을 고르세요.",
   "pc-specs": "설정 → 시스템 → 정보에서 '장치 사양' 옆의 '복사' 를 누르세요.",
   "windows-version": "설정 → 시스템 → 정보에서 'Windows 사양' 옆의 '복사' 를 누르세요.",
-  "windows-backup": "설정 → 계정 → Windows 백업에서 '문서' 스위치를 켜세요.",
   "ai-open": "화면 맨 아래 작업 표시줄에서 주황색 네모 안의 로봇 아이콘을 누르세요.",
   "ai-ask": "아래쪽 입력 칸에 열 글자 이상 적고 Enter 를 누르세요.",
   "folder-claude": "내 PC → 로컬 디스크 (C:) → 사용자 (Users) → 사용자 → .claude 순서로 두 번씩 눌러 여세요.",
@@ -500,10 +502,22 @@ export const QUESTS: Omit<Quest, "completed" | "starsEarned">[] = [
     hint: "작업 표시줄 오른쪽의 🔊 아이콘을 누르면 조절 막대가 나옵니다.", termKey: "volume",
   },
   {
+    id: "wifi-on", title: "노트북 Wi-Fi 켜기", description: "노트북에서 와이파이 목록이 안 보이면 Wi-Fi 가 꺼져 있거나 비행기 모드가 켜져 있는 경우가 많습니다. 출장지나 회의실에서 인터넷이 안 될 때 가장 먼저 확인할 곳입니다.",
+    instruction: "작업 표시줄 오른쪽의 🌐 아이콘을 눌러 빠른 설정을 열고, 꺼져 있는 Wi-Fi 단추를 눌러 켜세요.",
+    points: 15, type: "wifi-on", category: "settings",
+    hint: "단추가 파랗게 바뀌면 켜진 것입니다. 실제 노트북에서는 비행기 모양 단추가 파랗게 켜져 있으면 먼저 꺼야 하고, 키보드 맨 위 줄에 비행기나 전파 그림이 있는 키(Fn 과 함께 누름)로도 켤 수 있습니다.", termKey: "wifi",
+  },
+  {
     id: "wifi-connect", title: "와이파이 연결하기", description: "선 없이 인터넷에 연결하는 방법입니다.",
     instruction: "🌐 아이콘을 누르고 '우리집 WiFi' 를 고른 뒤, 비밀번호 12345678 을 입력하고 '연결' 을 누르세요.",
     points: 25, type: "wifi-connect", category: "settings",
     hint: "작업 표시줄의 🌐 아이콘을 누르면 와이파이 목록이 나옵니다.", termKey: "wifi",
+  },
+  {
+    id: "hotspot-on", title: "노트북 모바일 핫스팟 켜기", description: "모바일 핫스팟은 노트북의 인터넷을 휴대폰이나 다른 노트북과 함께 쓰는 기능입니다. 노트북이 와이파이에 연결되어 있어야 켤 수 있습니다. 반대로 휴대폰의 핫스팟을 켜고 노트북에서 그 이름을 고르면, 밖에서도 노트북으로 인터넷을 쓸 수 있습니다.",
+    instruction: "작업 표시줄 오른쪽의 🌐 아이콘을 눌러 빠른 설정을 열고, '모바일 핫스팟' 단추를 눌러 켜세요. 켜진 뒤 나오는 네트워크 이름과 암호를 읽어 보세요.",
+    points: 15, type: "hotspot-on", category: "settings",
+    hint: "빠른 설정에 단추가 없으면 설정 → 네트워크 및 인터넷 → 모바일 핫스팟에서 켭니다. 다 쓰면 꼭 끄세요. 켜 두면 배터리가 빨리 닳습니다.", termKey: "wifi",
   },
   {
     id: "power-mode", title: "노트북 전원 모드 바꾸기", description: "전원 모드는 배터리를 오래 쓸지, 속도를 높일지 정하는 설정입니다. '최고의 전력 효율성' 은 배터리를 아끼고, '균형 조정' 은 평소에 쓰며, '최고의 성능' 은 전기를 더 쓰는 대신 빠릅니다. 출장이나 회의처럼 충전기가 없을 때 바꿉니다.",
@@ -539,19 +553,6 @@ export const QUESTS: Omit<Quest, "completed" | "starsEarned">[] = [
       "목록 맨 아래의 '정보' 를 누릅니다.",
       "'Windows 사양' 에서 에디션(Home, Pro 등)과 버전을 읽습니다.",
       "'Windows 사양' 옆의 '복사' 를 누릅니다.",
-    ],
-  },
-  {
-    id: "windows-backup", title: "Windows 백업 켜기", description: "컴퓨터가 고장 나거나 바뀌어도 문서를 잃지 않도록 문서, 바탕 화면, 사진 폴더를 OneDrive 에 자동으로 올려 두는 기능입니다. Microsoft 계정으로 로그인해야 쓸 수 있습니다.",
-    instruction: "설정 창에서 계정 → 'Windows 백업' 을 열고, '문서' 폴더 스위치를 켜세요.",
-    points: 25, type: "windows-backup", category: "settings",
-    hint: "백업을 켜면 문서 폴더의 실제 위치가 C:\\Users\\사용자\\OneDrive\\문서 로 바뀝니다. 파일이 없어진 것이 아니라 자리가 옮겨진 것입니다.", termKey: "folder",
-    steps: [
-      "설정 창 왼쪽에서 '계정' 을 누릅니다.",
-      "'Windows 백업' 을 누릅니다.",
-      "어떤 계정으로 로그인되어 있는지, 남은 저장 공간이 얼마인지 확인합니다.",
-      "'문서' 폴더의 스위치를 켭니다.",
-      "아래 안내문에서 백업을 켠 뒤 문서 폴더의 위치가 어떻게 바뀌는지 읽습니다.",
     ],
   },
   {

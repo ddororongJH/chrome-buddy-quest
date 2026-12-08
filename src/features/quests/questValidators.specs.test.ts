@@ -9,3 +9,12 @@ describe("PC spec and Windows version quests", () => {
     expect(validateEvent("windows-version", { type: "SPECS_COPIED", part: "device" })).toBe("ignore");
   });
 });
+
+describe("Wi-Fi and hotspot quests", () => {
+  it("passes only when turned on", () => {
+    expect(validateEvent("wifi-on", { type: "WIFI_TOGGLED", on: true })).toBe("pass");
+    expect(validateEvent("wifi-on", { type: "WIFI_TOGGLED", on: false })).toBe("ignore");
+    expect(validateEvent("hotspot-on", { type: "HOTSPOT_TOGGLED", on: true })).toBe("pass");
+    expect(validateEvent("hotspot-on", { type: "HOTSPOT_TOGGLED", on: false })).toBe("ignore");
+  });
+});

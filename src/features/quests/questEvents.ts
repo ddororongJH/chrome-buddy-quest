@@ -68,6 +68,8 @@ export type LearningEvent =
   | { type: "SHORTCUT_PRESSED"; shortcut: ShortcutId; context?: AppName }
   | { type: "VOLUME_CHANGED"; value: number }
   | { type: "WIFI_CONNECTED"; ssid: string; password?: string }
+  | { type: "WIFI_TOGGLED"; on: boolean }
+  | { type: "HOTSPOT_TOGGLED"; on: boolean }
   | { type: "SYSTEM_SHUTDOWN" }
   | { type: "SYSTEM_SLEEP" };
 
