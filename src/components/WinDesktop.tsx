@@ -27,6 +27,7 @@ interface WinDesktopProps {
   onQuestComplete: () => void;
   instruction: string;
   freePractice?: boolean;
+  questDone?: boolean;
 }
 
 type OpenApp = "mypc" | "edge" | "chrome" | "ai" | "hangul" | "excel" | "ppt" | "settings" | "notepad" | null;
@@ -103,14 +104,18 @@ const FINGER_POSITIONS: Partial<Record<QuestType, { x: string; y: string; label:
   "open-mypc": desktopIconFinger(0),
   "close-mypc": { ...WINDOW_CLOSE_POS, label: "X를 눌러 닫기!", delay: 2000 },
   "close-edge": { ...WINDOW_CLOSE_POS, label: "X를 눌러 닫기!", delay: 2000 },
-  "drag-drop": { x: "88px", y: "344px", label: "이 파일을 끄세요", delay: 3000 },
+  "drag-drop": { x: "88px", y: "344px", label: "이 파일을 끌어 옮기세요", delay: 3000 },
   "open-hangul": desktopIconFinger(2),
   "open-excel": desktopIconFinger(3),
   "open-ppt": desktopIconFinger(4),
 };
 
+// 앞 실습에서 연 창이 바탕화면을 가리면 실습도 손가락 안내도 보이지 않는다.
+const DESKTOP_SURFACE_QUESTS: QuestType[] = ["click", "double-click", "right-click", "drag-drop", "create-file", "rename-folder", "delete-file", "multi-select", "open-mypc", "open-hangul", "open-excel", "open-ppt"];
+
 const TASKBAR_FINGER_POSITIONS: Partial<Record<QuestType, { x: string; y: string; label: string; delay: number }>> = {
   "start-menu": { x: TASKBAR_START_X, y: TASKBAR_CENTER_Y, label: "시작 버튼!", delay: 2000 },
+  "start-search": { x: TASKBAR_START_X, y: TASKBAR_CENTER_Y, label: "먼저 시작 버튼!", delay: 2000 },
   "open-browser": { x: TASKBAR_EDGE_X, y: TASKBAR_CENTER_Y, label: "Edge!", delay: 2000 },
 };
 
@@ -141,7 +146,7 @@ function useKoreanClock() {
   return time;
 }
 
-const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePractice = false }: WinDesktopProps) => {
+const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePractice = false, questDone = false }: WinDesktopProps) => {
   const emit = useQuestEmit();
   const [recycleHasItems, setRecycleHasItems] = useState(() => loadPracticeFiles().some(file => file.deleted));
   useEffect(() => {
@@ -187,6 +192,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
     if(app && ['mypc','edge','chrome','ai','hangul','excel','ppt'].includes(app))emit({type:'APP_OPENED',app:app as 'mypc'|'edge'|'chrome'|'ai'|'hangul'|'excel'|'ppt'});
   };
   const [minimizedApp, setMinimizedApp] = useState<OpenApp>(null);
+  const blockingWindow = !freePractice && !questDone && !!openApp && !QUEST_APP_MAP[currentQuestType] && DESKTOP_SURFACE_QUESTS.includes(currentQuestType);
   useEffect(() => { if(openApp)setRunningApps(prev=>prev.includes(openApp)?prev:[...prev,openApp]); },[openApp]);
   const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -278,10 +284,10 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
   useLayoutEffect(()=>{
     const root=desktopRootRef.current,area=root?.querySelector<HTMLElement>('.desktop-area');if(!root||!area)return;
     const iconForQuest:Partial<Record<QuestType,string>>={'double-click':'mypc','open-mypc':'mypc','open-hangul':'hangul','open-excel':'excel','open-ppt':'ppt'};
-    const update=()=>{let target:HTMLElement|null=null;const id=iconForQuest[currentQuestType];if(id)target=area.querySelector<HTMLElement>(`[data-desktop-icon="${id}"]`);else if(currentQuestType==='close-mypc'||currentQuestType==='close-edge')target=Array.from(area.querySelectorAll<HTMLElement>('.window-frame button[aria-label="닫기"]')).find(el=>el.getBoundingClientRect().height>0)||null;else if(currentQuestType==='drag-drop')target=dragFileRef.current;
+    const update=()=>{let target:HTMLElement|null=null;const id=iconForQuest[currentQuestType];if(id&&!blockingWindow)target=area.querySelector<HTMLElement>(`[data-desktop-icon="${id}"]`);else if(currentQuestType==='close-mypc'||currentQuestType==='close-edge'||blockingWindow)target=Array.from(area.querySelectorAll<HTMLElement>('.window-frame button[aria-label="닫기"]')).find(el=>el.getBoundingClientRect().height>0)||null;else if(currentQuestType==='drag-drop')target=dragFileRef.current;
       if(!target){setGuideAnchor(null);return;}const r=target.getBoundingClientRect(),a=area.getBoundingClientRect();setGuideAnchor({x:`${r.left+r.width/2-a.left}px`,y:`${r.top+r.height/2-a.top}px`});};
     update();const observer=typeof ResizeObserver!=='undefined'?new ResizeObserver(update):null;observer?.observe(area);window.addEventListener('resize',update);return()=>{observer?.disconnect();window.removeEventListener('resize',update);};
-  },[currentQuestType,openApp,showFingerGuide]);
+  },[currentQuestType,openApp,showFingerGuide,blockingWindow]);
 
   useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){setStartMenuOpen(false);setQuickSettingsOpen(false);setContextMenuOpen(false);setTaskView(false);}if(e.altKey&&e.key==='Tab'){e.preventDefault();setTaskView(true);}if(e.ctrlKey&&e.altKey&&e.key.toLowerCase()==='a'){e.preventDefault();setQuickSettingsOpen(v=>!v);}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);
 
@@ -290,6 +296,8 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
     const neededApp = QUEST_APP_MAP[currentQuestType];
     if (neededApp && openApp !== neededApp) {
       setOpenApp(neededApp);
+    } else if (!neededApp && openApp && DESKTOP_SURFACE_QUESTS.includes(currentQuestType) && !freePractice && !questDone) {
+      setNotice("앞 실습에서 연 창이 바탕화면을 가리고 있습니다. 창 오른쪽 위의 X를 눌러 먼저 닫으세요.");
     }
     // Reset quest-specific states
     clearSuccessTimer();
@@ -415,7 +423,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
   }, [currentQuestType, triggerSuccess]);
 
   const handleWrongClick = (e: React.MouseEvent) => {
-    if (freePractice) return;
+    if (freePractice || questDone) return;
     wrongClickCount.current += 1;
     const n = wrongClickCount.current;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -751,8 +759,9 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
           : null;
       })()
     : FINGER_POSITIONS[currentQuestType] ? {...FINGER_POSITIONS[currentQuestType],...(guideAnchor||{})} : null;
+  const shownFingerPos = blockingWindow ? { ...WINDOW_CLOSE_POS, ...(guideAnchor||{}), label: "먼저 X로 창 닫기!", delay: 0 } : fingerPos;
   const taskbarFingerPos = TASKBAR_FINGER_POSITIONS[currentQuestType] ?? null;
-  const showFinger = !freePractice && !openApp && showFingerGuide && !showSuccess && !APP_INTERNAL_QUESTS.includes(currentQuestType);
+  const showFinger = !freePractice && !questDone && !showSuccess && !APP_INTERNAL_QUESTS.includes(currentQuestType) && (blockingWindow || (!openApp && showFingerGuide));
 
   return (
     <div
@@ -995,17 +1004,17 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
         ))}
 
         {/* Finger guide */}
-        {fingerPos && (
+        {shownFingerPos && (
           <FingerGuide
             visible={showFinger}
-            x={fingerPos.x}
-            y={fingerPos.y}
-            label={fingerPos.label}
+            x={shownFingerPos.x}
+            y={shownFingerPos.y}
+            label={shownFingerPos.label}
           />
         )}
 
         <WrongClickHint
-          visible={wrongHint.visible}
+          visible={wrongHint.visible && !questDone}
           message={tieredHint || WRONG_CLICK_HINTS[currentQuestType] || ""}
           position={wrongHint.pos}
         />
@@ -1191,6 +1200,14 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
                 className="w-full bg-transparent text-xs outline-none text-gray-700 placeholder:text-gray-400"
               />
             </div>
+            {currentQuestType === "start-search" && !freePractice && !questDone && !startSearch.includes("메모장") && (
+              <div role="status" className="relative mb-3 rounded-xl bg-yellow-300 px-3 py-2 text-sm font-medium text-gray-900 shadow">
+                {startSearch.trim()
+                  ? <>지금 실습은 <b>메모장</b>을 찾는 것입니다. 입력한 글자를 지우고 <b>메모장</b>을 입력하세요.</>
+                  : <>아래 검색 칸을 누르고 <b>메모장</b>을 입력하세요.</>}
+                <span aria-hidden="true" className="absolute -top-1.5 left-8 h-3 w-3 rotate-45 bg-yellow-300" />
+              </div>
+            )}
             {currentQuestType === "start-search" && startSearch.trim().length > 0 && (
               <div className="mb-3 p-2 rounded bg-blue-50 border border-blue-200 text-[11px] text-blue-700">
                 <WindowsGlyph name="search" size={14} className="inline-block mr-1" /> "{startSearch}" 검색 결과
@@ -1258,7 +1275,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
       {taskbarFingerPos && (
         <div className="absolute inset-0 pointer-events-none z-[90]">
           <FingerGuide
-            visible={showFinger}
+            visible={showFinger && !(currentQuestType === "start-search" && startMenuOpen)}
             x={taskbarFingerPos.x}
             y={taskbarFingerPos.y}
             label={taskbarFingerPos.label}

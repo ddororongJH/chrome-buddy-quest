@@ -401,6 +401,7 @@ const Index = () => {
         <WinDesktop
           key={desktopKey}
           freePractice={learningMode !== "story"}
+          questDone={currentAlreadyCompleted || showPraise}
           currentQuestType={quests[clampedActiveIndex].type}
           onQuestComplete={handleQuestComplete}
           instruction={quests[clampedActiveIndex].instruction}
