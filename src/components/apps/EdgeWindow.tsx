@@ -1,5 +1,6 @@
 import { Children, cloneElement, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Search, ChevronLeft, ChevronRight, RotateCw, Home, Plus, X, Star, History, Download, MoreHorizontal, ShieldCheck, FolderOpen, Pencil, Trash2 } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, RotateCw, Home, Plus, X, Star, History, Download, MoreHorizontal, ShieldCheck, FolderOpen, Pencil, Trash2, PanelTop, AppWindow, VenetianMask, ZoomIn, LayoutGrid, Puzzle, KeyRound, Printer, Languages, Columns2, Crop, FileSearch, Settings, CircleHelp, Maximize2, Copy, Pin, BellOff, MonitorSmartphone, PanelLeft, BookmarkPlus, FolderPlus, ExternalLink } from 'lucide-react';
+import { EdgePopMenu, EdgePopup, FavoritesHubIcon, type MenuEntry } from './EdgeMenus';
 import WindowFrame from './WindowFrame';
 import { AppIcon } from '../icons/WindowsIcon';
 import ViewportDialog from './ViewportDialog';
@@ -63,6 +64,16 @@ function initialVisits() {
   try { const value = JSON.parse(localStorage.getItem(EDGE_STORAGE_KEY + '-history') || '[]'); return Array.isArray(value) ? value.filter(url => typeof url === 'string').slice(0, 80) : []; } catch { return []; }
 }
 
+type ScreenShortcutId = 'restore' | 'find' | 'private' | 'clear' | 'address';
+// 진짜 브라우저가 가로채는 단축키(Ctrl+Shift+T 등)와 휴대폰에서도 실습할 수 있게 화면 단추로 제공한다.
+const SCREEN_SHORTCUTS: { id: ScreenShortcutId; keys: string[]; label: string; quest?: QuestType }[] = [
+  { id: 'restore', keys: ['Ctrl', 'Shift', 'T'], label: '닫힌 탭 다시 열기', quest: 'edge-restore-tab' },
+  { id: 'find', keys: ['Ctrl', 'F'], label: '페이지에서 찾기', quest: 'edge-find-text' },
+  { id: 'address', keys: ['Ctrl', 'L'], label: '주소창으로' },
+  { id: 'private', keys: ['Ctrl', 'Shift', 'N'], label: 'InPrivate 창', quest: 'edge-inprivate' },
+  { id: 'clear', keys: ['Ctrl', 'Shift', 'Delete'], label: '검색 데이터 삭제', quest: 'edge-clear-cookies' },
+];
+
 const EdgeWindow = ({ onClose, onMinimize, currentQuestType, onQuestComplete, highlightClose, connected = true }: EdgeWindowProps) => {
   const emit = useQuestEmit();
   const [tabs, setTabs] = useState<Tab[]>(() => [newTab()]);
@@ -95,6 +106,11 @@ const EdgeWindow = ({ onClose, onMinimize, currentQuestType, onQuestComplete, hi
   const [findIndex, setFindIndex] = useState(0);
   const [findAction, setFindAction] = useState(0);
   const wrapper = useRef<HTMLDivElement>(null);
+  const [popAnchor, setPopAnchor] = useState({ top: 80, right: 8 });
+  const [tabMenu, setTabMenu] = useState<{ index: number; left: number; top: number } | null>(null);
+  const [favMore, setFavMore] = useState(false);
+  const [favFilter, setFavFilter] = useState<string | null>(null);
+  const tabPress = useRef<ReturnType<typeof setTimeout> | null>(null);
   const content = useRef<HTMLDivElement>(null);
   const addr = useRef<HTMLInputElement>(null);
   const findInput = useRef<HTMLInputElement>(null);
@@ -235,6 +251,51 @@ const EdgeWindow = ({ onClose, onMinimize, currentQuestType, onQuestComplete, hi
   }, [findAction]);
   useEffect(() => { content.current?.querySelector<HTMLElement>(`[data-edge-match="${findIndex}"]`)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); }, [findIndex, findAction]);
   function findStep(delta: number) { if (matchCount) setFindIndex(previous => (previous + delta + matchCount) % matchCount); }
+  function runScreenShortcut(id: ScreenShortcutId) {
+    if (id === 'restore') restoreTab();
+    else if (id === 'find') showFind();
+    else if (id === 'private') openInPrivate();
+    else if (id === 'clear') setPanel('clear-data');
+    else { addr.current?.focus(); addr.current?.select(); }
+  }
+  function openPop(el: HTMLElement, next: Panel) {
+    const r = el.getBoundingClientRect();
+    setPopAnchor({ top: r.bottom + 4, right: window.innerWidth - r.right });
+    setError(''); setFavMore(false); setTabMenu(null); setPanel(next);
+  }
+  function notInPractice(label: string) {
+    setPanel(null); setTabMenu(null); setFavMore(false);
+    setMessage(`연습 화면에서는 '${label}' 기능을 제공하지 않습니다. 실제 Edge에서는 같은 자리에 있습니다.`);
+  }
+  function openTabMenu(index: number, x: number, y: number) {
+    setPanel(null); setFavMore(false);
+    setTabMenu({ index, left: x, top: y });
+  }
+  function insertTab(at: number, item: Tab) { setTabs(previous => [...previous.slice(0, at), item, ...previous.slice(at)]); setActive(at); setTabMenu(null); }
+  function closeOtherTabs(index: number) {
+    const keep = tabs[index];
+    setClosedTabs(previous => [...tabs.filter((_, i) => i !== index).reverse(), ...previous].slice(0, 10));
+    setTabs([keep]); setActive(0); setTabMenu(null);
+  }
+  function closeTabsToRight(index: number) {
+    const gone = tabs.slice(index + 1);
+    setClosedTabs(previous => [...[...gone].reverse(), ...previous].slice(0, 10));
+    setTabs(tabs.slice(0, index + 1)); setActive(previous => Math.min(previous, index)); setTabMenu(null);
+  }
+  function addOpenPagesToFavorites() {
+    setFavMore(false);
+    const urls = [...new Set(tabs.map(item => item.history[item.index]).filter(url => connected && trustedSite(url)))].filter(url => !data.favorites.some(favorite => favorite.url === url));
+    if (!urls.length) { setMessage('즐겨찾기에 추가할 새 연습 사이트 탭이 없습니다.'); return; }
+    if (commit(previous => ({ ...previous, favorites: [...previous.favorites, ...urls.map(url => ({ id: uid(), url, name: parsePracticeAddress(url).host || url, folder: FAVORITE_FOLDERS[0], addedAt: Date.now() }))] }))) setMessage(`열려 있는 페이지 ${urls.length}개를 즐겨찾기에 추가했습니다.`);
+  }
+  function removeDuplicateFavorites() {
+    setFavMore(false);
+    const seen = new Set<string>();
+    const kept = data.favorites.filter(favorite => { if (seen.has(favorite.url)) return false; seen.add(favorite.url); return true; });
+    const removed = data.favorites.length - kept.length;
+    if (!removed) { setMessage('중복된 즐겨찾기가 없습니다.'); return; }
+    if (commit(previous => ({ ...previous, favorites: kept }))) setMessage(`중복 즐겨찾기 ${removed}개를 지웠습니다.`);
+  }
   function showFind() { setFindOpen(true); setPanel(null); requestAnimationFrame(() => findInput.current?.focus()); }
 
   const records = Object.values(data.downloads).sort((a, b) => b.createdAt - a.createdAt);
@@ -247,14 +308,81 @@ const EdgeWindow = ({ onClose, onMinimize, currentQuestType, onQuestComplete, hi
     ['move', liveRecords.some(record => !!record.revealedAt && record.originalFolderId !== 'documents' && files.find(file => file.id === record.fileId)?.parent === 'documents'), '탐색기에서 문서 폴더로 이동'],
     ['location', data.settings.downloadFolderId !== 'downloads' && validFolder(files, data.settings.downloadFolderId), '앞으로 받을 파일의 기본 위치 변경'],
   ] as const;
-  const panelTitle = panel === 'clear-data' ? '검색 데이터 지우기' : panel === 'favorites' ? '즐겨찾기' : panel === 'favorite-edit' ? (draft.id ? '즐겨찾기 편집' : '즐겨찾기 추가') : panel === 'history' ? '기록' : panel === 'downloads' ? '다운로드' : panel === 'download-settings' ? '설정 · 다운로드' : panel === 'folder' ? (folderMode === 'default' ? '기본 다운로드 위치 변경' : '다운로드 저장 위치 선택') : '설정 및 기타';
+  const panelTitle = panel === 'clear-data' ? '검색 데이터 삭제' : panel === 'favorites' ? '즐겨찾기' : panel === 'favorite-edit' ? (draft.id ? '즐겨찾기 편집' : '즐겨찾기 추가') : panel === 'history' ? '기록' : panel === 'downloads' ? '다운로드' : panel === 'download-settings' ? '설정 · 다운로드' : panel === 'folder' ? (folderMode === 'default' ? '기본 다운로드 위치 변경' : '다운로드 저장 위치 선택') : '설정 및 기타';
   let panelFooter: ReactNode = <button type="button" className={button} onClick={() => setPanel(null)}>닫기</button>;
   if (panel === 'favorite-edit') panelFooter = <><button type="button" className={button + ' text-blue-700'} onClick={saveFavorite}>완료</button><button type="button" className={button} onClick={() => setPanel('favorites')}>취소</button></>;
   if (panel === 'clear-data') panelFooter = <><button type="button" className={button + ' text-blue-700'} disabled={!clearOpts.history && !clearOpts.cookies && !clearOpts.cache} onClick={clearBrowsingData}>지금 지우기</button><button type="button" className={button} onClick={() => setPanel(null)}>취소</button></>;
   if (panel === 'folder') panelFooter = <><button type="button" className={button + ' text-blue-700'} onClick={confirmFolder}>{folderMode === 'default' ? '폴더 선택' : '저장'}</button><button type="button" className={button} onClick={() => setPanel(folderMode === 'default' ? 'download-settings' : null)}>취소</button></>;
 
+  const q = currentQuestType;
+  const zoomButton = 'flex h-7 w-7 items-center justify-center rounded hover:bg-slate-200 disabled:opacity-30';
+  const mainMenu: MenuEntry[] = [
+    { label: '새 탭', icon: <PanelTop size={16} />, shortcut: 'Ctrl+T', onSelect: addTab },
+    { label: '새 창에서', icon: <AppWindow size={16} />, shortcut: 'Ctrl+N', onSelect: () => notInPractice('새 창') },
+    { label: '새 InPrivate 창', icon: <VenetianMask size={16} />, shortcut: 'Ctrl+Shift+N', highlight: q === 'edge-inprivate', onSelect: openInPrivate },
+    { sep: true },
+    { key: 'zoom', custom: <div className="flex min-h-[32px] items-center gap-3 px-3"><span className="flex w-4 justify-center text-slate-600" aria-hidden="true"><ZoomIn size={16} /></span><span className="flex-1">확대/축소</span><button type="button" aria-label="축소" className={zoomButton} disabled={zoom <= 75} onClick={() => setZoom(previous => Math.max(75, previous - 10))}>−</button><span className="w-11 text-center">{zoom}%</span><button type="button" aria-label="확대" className={zoomButton} disabled={zoom >= 150} onClick={() => setZoom(previous => Math.min(150, previous + 10))}>+</button><button type="button" aria-label="전체 화면" className={zoomButton} onClick={() => notInPractice('전체 화면')}><Maximize2 size={14} /></button></div> },
+    { sep: true },
+    { label: '즐겨찾기', icon: <Star size={16} />, shortcut: 'Ctrl+Shift+O', onSelect: () => setPanel('favorites') },
+    { label: '검색 기록', icon: <History size={16} />, shortcut: 'Ctrl+H', onSelect: () => setPanel('history') },
+    { label: '탭 그룹', icon: <LayoutGrid size={16} />, submenu: true, onSelect: () => notInPractice('탭 그룹') },
+    { label: '다운로드', icon: <Download size={16} />, shortcut: 'Ctrl+J', onSelect: () => setPanel('downloads') },
+    { label: '확장', icon: <Puzzle size={16} />, submenu: true, onSelect: () => notInPractice('확장') },
+    { label: '암호', icon: <KeyRound size={16} />, onSelect: () => notInPractice('암호') },
+    { sep: true },
+    { label: '검색 데이터 삭제', icon: <Trash2 size={16} />, shortcut: 'Ctrl+Shift+Delete', highlight: q === 'edge-clear-cookies', onSelect: () => setPanel('clear-data') },
+    { label: '인쇄', icon: <Printer size={16} />, shortcut: 'Ctrl+P', onSelect: () => notInPractice('인쇄') },
+    { label: '번역', icon: <Languages size={16} />, onSelect: () => notInPractice('번역') },
+    { label: '분할 화면', icon: <Columns2 size={16} />, onSelect: () => notInPractice('분할 화면') },
+    { label: '스크린샷', icon: <Crop size={16} />, shortcut: 'Ctrl+Shift+S', onSelect: () => notInPractice('스크린샷') },
+    { label: '페이지에서 찾기', icon: <FileSearch size={16} />, shortcut: 'Ctrl+F', highlight: q === 'edge-find-text', onSelect: showFind },
+    { label: '기타 도구', submenu: true, onSelect: () => notInPractice('기타 도구') },
+    { sep: true },
+    { label: '설정', icon: <Settings size={16} />, highlight: q === 'edge-download-location', onSelect: () => setPanel('download-settings') },
+    { label: '도움말 및 피드백', icon: <CircleHelp size={16} />, submenu: true, onSelect: () => notInPractice('도움말 및 피드백') },
+    { sep: true },
+    { label: 'Microsoft Edge 닫기', onSelect: onClose },
+  ];
+  const ti = tabMenu?.index ?? 0;
+  const tabMenuEntries: MenuEntry[] = [
+    { label: '오른쪽에 새 탭', icon: <PanelTop size={16} />, onSelect: () => insertTab(ti + 1, newTab()) },
+    { label: '새 그룹에 탭 추가', onSelect: () => notInPractice('새 그룹에 탭 추가') },
+    { sep: true },
+    { label: '새로 고침', icon: <RotateCw size={16} />, shortcut: 'Ctrl+R', onSelect: () => { setActive(ti); setTabMenu(null); setMessage('탭을 새로 고쳤습니다.'); } },
+    { label: '탭 복제', icon: <Copy size={16} />, shortcut: 'Ctrl+Shift+K', onSelect: () => insertTab(ti + 1, { ...tabs[ti], id: newTab().id, history: [...tabs[ti].history] }) },
+    { label: '다음 위치로 탭 이동', submenu: true, onSelect: () => notInPractice('다음 위치로 탭 이동') },
+    { label: '탭 고정', icon: <Pin size={16} />, onSelect: () => notInPractice('탭 고정') },
+    { label: '탭 알림 차단', icon: <BellOff size={16} />, shortcut: 'Ctrl+M', onSelect: () => notInPractice('탭 알림 차단') },
+    { sep: true },
+    { label: '디바이스로 보내기', icon: <MonitorSmartphone size={16} />, onSelect: () => notInPractice('디바이스로 보내기') },
+    { sep: true },
+    { label: '탭 닫기', icon: <X size={16} />, shortcut: 'Ctrl+W', onSelect: () => { setTabMenu(null); closeTab(ti); } },
+    { label: '다른 탭 닫기', disabled: tabs.length < 2, onSelect: () => closeOtherTabs(ti) },
+    { label: '오른쪽으로 탭 닫기', disabled: ti >= tabs.length - 1, onSelect: () => closeTabsToRight(ti) },
+    { sep: true },
+    { label: '닫힌 탭 다시 열기', shortcut: 'Ctrl+Shift+T', disabled: !closedTabs.length, highlight: q === 'edge-restore-tab' && closedTabs.length > 0, onSelect: () => { setTabMenu(null); restoreTab(); } },
+    { label: '세로 탭 켜기', icon: <PanelLeft size={16} />, shortcut: 'Ctrl+Shift+,', onSelect: () => notInPractice('세로 탭 켜기') },
+    { label: '기타 도구', submenu: true, onSelect: () => notInPractice('기타 도구') },
+  ];
+  const favoritesMore: MenuEntry[] = [
+    { label: '즐겨찾기 페이지 열기', icon: <ExternalLink size={16} />, onSelect: () => notInPractice('즐겨찾기 페이지') },
+    { sep: true },
+    { label: '이 페이지를 즐겨찾기에 추가', icon: <BookmarkPlus size={16} />, onSelect: () => { setFavMore(false); editFavorite(); } },
+    { label: '열려 있는 페이지를 즐겨찾기에 추가', onSelect: addOpenPagesToFavorites },
+    { label: '폴더 추가', icon: <FolderPlus size={16} />, onSelect: () => notInPractice('폴더 추가') },
+    { sep: true },
+    { label: '즐겨찾기 가져오기', onSelect: () => notInPractice('즐겨찾기 가져오기') },
+    { label: '즐겨찾기 내보내기', onSelect: () => notInPractice('즐겨찾기 내보내기') },
+    { label: '중복 즐겨찾기 제거', onSelect: removeDuplicateFavorites },
+    { sep: true },
+    { label: '즐겨찾기 모음 표시', submenu: true, onSelect: () => notInPractice('즐겨찾기 모음 표시') },
+    { label: '도구 모음에 즐겨찾기 단추 숨기기', onSelect: () => notInPractice('즐겨찾기 단추 숨기기') },
+  ];
+  const favoriteMatch = (favorite: Favorite) => !favFilter || (favorite.name + ' ' + favorite.url).toLowerCase().includes(favFilter.toLowerCase());
+  const hubButton = 'flex h-7 w-7 shrink-0 items-center justify-center rounded hover:bg-slate-200';
+
   return <WindowFrame title={(page.kind === 'home' ? '새 탭' : isNaverHost(page.host) ? 'NAVER' : page.kind === 'blocked' ? '주소 확인' : '인터넷 연습') + ' - Microsoft Edge'} icon={<EdgeIcon />} onClose={onClose} onMinimize={onMinimize} highlightClose={highlightClose}>
-    <div ref={wrapper} tabIndex={-1} className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-white text-xs text-slate-800" onKeyDown={event => {
+    <div ref={wrapper} tabIndex={-1} className="relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-white text-xs text-slate-800" onKeyDown={event => {
       if (!locallyVisible(wrapper.current)) return;
       const ctrl = event.ctrlKey || event.metaKey, key = event.key.toLowerCase();
       if (ctrl && key === 'l') { event.preventDefault(); event.stopPropagation(); addr.current?.focus(); addr.current?.select(); }
@@ -270,26 +398,61 @@ const EdgeWindow = ({ onClose, onMinimize, currentQuestType, onQuestComplete, hi
     }}>
       {inPrivate && <div role="status" className="flex shrink-0 items-start justify-between gap-2 bg-[#1f2a44] px-3 py-2 leading-relaxed text-slate-100"><span><strong>InPrivate 창입니다.</strong> 창을 닫으면 방문 기록, 쿠키, 입력한 내용이 이 컴퓨터에 남지 않습니다. 내려받은 파일과 즐겨찾기는 남고, 기관 네트워크 관리자와 방문한 사이트에는 활동이 보일 수 있습니다.</span><button type="button" className="shrink-0 rounded border border-white/40 px-2 py-1" onClick={() => setInPrivate(false)}>InPrivate 닫기</button></div>}
       <div data-edge-chrome="true" role="region" aria-label="브라우저 도구 모음" tabIndex={0} style={{ flex: '0 1 auto', minHeight: 0, maxHeight: '55%', overflow: 'auto', overscrollBehavior: 'contain' }}>
-      <div className="flex shrink-0 items-center gap-1 overflow-x-auto bg-[#e7edf3] px-2 pt-1" role="tablist" aria-label="브라우저 탭">{tabs.map((item, index) => <div key={item.id} className={'flex shrink-0 items-center rounded-t-lg border border-b-0 ' + (index === active ? 'border-slate-200 bg-white' : 'border-transparent')}><button role="tab" aria-selected={index === active} className="flex w-28 items-center gap-2 p-2 text-left sm:w-36" onClick={() => setActive(index)}><EdgeIcon className="h-4 w-4 shrink-0" /><span className="truncate">{item.history[item.index] === 'edge://newtab' ? '새 탭' : parsePracticeAddress(item.history[item.index]).host || '검색'}</span></button><button className={iconButton} aria-label={`${index + 1}번 탭 닫기`} onClick={() => closeTab(index)}><X size={13} /></button></div>)}<button aria-label="새 탭" className={iconButton} onClick={addTab}><Plus size={17} /></button></div>
+      <div className="flex shrink-0 items-center gap-1 overflow-x-auto bg-[#e7edf3] px-2 pt-1" role="tablist" aria-label="브라우저 탭">{tabs.map((item, index) => <div key={item.id} onContextMenu={event => { event.preventDefault(); event.stopPropagation(); openTabMenu(index, event.clientX, event.clientY); }} onTouchStart={event => { const t = event.touches[0]; if (tabPress.current) clearTimeout(tabPress.current); tabPress.current = setTimeout(() => openTabMenu(index, t.clientX, t.clientY), 550); }} onTouchEnd={() => { if (tabPress.current) clearTimeout(tabPress.current); }} onTouchMove={() => { if (tabPress.current) clearTimeout(tabPress.current); }} className={'flex shrink-0 items-center rounded-t-lg border border-b-0 ' + (index === active ? 'border-slate-200 bg-white' : 'border-transparent') + (currentQuestType === 'edge-restore-tab' && closedTabs.length > 0 ? ' ring-2 ring-inset ring-yellow-400' : '')}><button role="tab" aria-selected={index === active} className="flex w-28 items-center gap-2 p-2 text-left sm:w-36" onClick={() => setActive(index)}><EdgeIcon className="h-4 w-4 shrink-0" /><span className="truncate">{item.history[item.index] === 'edge://newtab' ? '새 탭' : parsePracticeAddress(item.history[item.index]).host || '검색'}</span></button><button className={iconButton} aria-label={`${index + 1}번 탭 닫기`} onClick={() => closeTab(index)}><X size={13} /></button></div>)}<button aria-label="새 탭" className={iconButton} onClick={addTab}><Plus size={17} /></button></div>
       <div className="flex shrink-0 items-center gap-0.5 border-b border-slate-200 p-1.5"><button aria-label="뒤로" disabled={tab.index === 0} className={iconButton} onClick={() => move(-1)}><ChevronLeft size={17} /></button><button aria-label="앞으로" disabled={tab.index === tab.history.length - 1} className={iconButton} onClick={() => move(1)}><ChevronRight size={17} /></button><button aria-label="새로 고침" className={iconButton} onClick={() => { navigate(current, true); setMessage('현재 연습 페이지를 새로 고쳤습니다.'); }}><RotateCw size={15} /></button><button aria-label="홈" className={iconButton} onClick={() => navigate('edge://newtab')}><Home size={15} /></button><form className="min-w-0 flex-1" onSubmit={event => { event.preventDefault(); navigate(address); }}><div className="flex min-w-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-1.5"><ShieldCheck size={14} className="shrink-0 text-slate-500" /><input ref={addr} aria-label="검색 또는 웹 주소 입력" className="min-w-0 w-full bg-transparent text-xs outline-none sm:text-sm" value={address} onChange={event => setAddress(event.target.value)} onFocus={event => event.target.select()} placeholder="검색 또는 웹 주소 입력" /><button aria-label="주소로 이동" className="shrink-0"><ChevronRight size={14} /></button></div></form></div>
-      <div className="flex shrink-0 items-center gap-1 border-b bg-slate-50 px-2 py-0.5"><span className="mr-auto text-[10px] text-blue-700">브라우저 실습</span><button aria-label="즐겨찾기 추가 또는 제거" title="즐겨찾기 추가 · Ctrl+D" className={iconButton} onClick={() => editFavorite()}><Star size={17} fill={data.favorites.some(item => item.url === current) ? '#eab308' : 'none'} /></button><button aria-label="기록" className={iconButton} onClick={() => { setError(''); setPanel('history'); }}><History size={17} /></button><button aria-label="다운로드 목록" className={iconButton} onClick={() => { setError(''); setPanel('downloads'); }}><Download size={17} /></button><button aria-label="설정 및 기타" className={iconButton} onClick={() => { setError(''); setPanel('menu'); }}><MoreHorizontal size={18} /></button><button className="text-[11px] text-blue-700 underline" onClick={() => { setError(''); setPanel('favorites'); }}>즐겨찾기</button></div>
+      <div className="flex shrink-0 items-center gap-1 border-b bg-slate-50 px-2 py-0.5"><span className="mr-auto text-[10px] text-blue-700">브라우저 실습</span><button aria-label="즐겨찾기 추가 또는 제거" title="즐겨찾기 추가 · Ctrl+D" className={iconButton} onClick={() => editFavorite()}><Star size={17} fill={data.favorites.some(item => item.url === current) ? '#eab308' : 'none'} /></button><button aria-label="기록" className={iconButton} onClick={() => { setError(''); setPanel('history'); }}><History size={17} /></button><button aria-label="다운로드 목록" className={iconButton} onClick={() => { setError(''); setPanel('downloads'); }}><Download size={17} /></button><button aria-label="즐겨찾기" title="즐겨찾기 · Ctrl+Shift+O" className={iconButton} onClick={event => openPop(event.currentTarget, 'favorites')}><FavoritesHubIcon /></button><button aria-label="설정 및 기타" title="설정 및 기타 · Alt+F" className={iconButton} onClick={event => openPop(event.currentTarget, 'menu')}><MoreHorizontal size={18} /></button></div>
       <p className="shrink-0 border-b bg-slate-50 px-3 py-1 text-[10px] text-slate-500">연습 사이트 · 실제 로그인과 외부 웹 접속은 제공하지 않습니다.</p>
       {message && <div role="status" className="flex shrink-0 justify-between gap-2 bg-blue-50 px-3 py-2 text-[11px] text-blue-800">{message}<button aria-label="메시지 닫기" className="shrink-0 self-start" onClick={() => setMessage('')}><X size={14} /></button></div>}
       {findOpen && <form className="flex shrink-0 flex-wrap items-center gap-1 border-b bg-white p-2" aria-label="페이지에서 찾기" onSubmit={event => { event.preventDefault(); findStep(1); }}><input ref={findInput} aria-label="페이지에서 찾을 내용" value={findQuery} onChange={event => { setFindQuery(event.target.value); setFindIndex(0); setFindAction(previous => previous + 1); }} placeholder="페이지에서 찾기 (예: 안전)" className="min-w-0 flex-1 rounded border px-2 py-1" /><span className="text-[11px] text-slate-500" role="status">{matchCount ? findIndex + 1 : 0}/{matchCount}</span><button type="button" aria-label="이전 일치 항목" className={iconButton} disabled={!matchCount} onClick={() => findStep(-1)}><ChevronLeft size={15} /></button><button type="button" aria-label="다음 일치 항목" className={iconButton} disabled={!matchCount} onClick={() => findStep(1)}><ChevronRight size={15} /></button><button type="button" aria-label="찾기 닫기" className={iconButton} onClick={() => setFindOpen(false)}><X size={15} /></button></form>}
       </div>
       <div ref={content} data-edge-content="true" role="region" aria-label="브라우저 페이지" className="min-w-0 overflow-auto" style={{ flex: '1 1 40px', minHeight: 40, overscrollBehavior: 'contain' }}><div className="min-h-full" style={{ zoom: zoom / 100 }}>{offline ? <section className="mx-auto max-w-xl p-6"><h2 className="mb-3 text-xl">인터넷에 연결되어 있지 않음</h2><p className="mb-4 leading-relaxed text-slate-600">작업 표시줄의 빠른 설정을 열어 Wi-Fi를 켜고 네트워크에 연결하세요. 비행기 모드가 켜져 있다면 먼저 끄세요. 연결한 뒤 재시도를 누릅니다.</p><p className="mb-4 break-all rounded bg-slate-100 p-3">{current}</p><button className={button} onClick={() => navigate(current, true)}>재시도</button></section> : page.kind === 'blocked' ? <section className="mx-auto max-w-xl p-6"><ShieldCheck size={42} className="mb-4 text-amber-600" /><h2 className="mb-3 text-xl">주소를 한 번 더 확인하세요</h2><p className="mb-3 break-all rounded bg-slate-100 p-3">{page.url}</p><p className="mb-4 leading-relaxed">{page.reason}</p><button className={button} onClick={() => navigate('https://www.naver.com')}>올바른 네이버 주소로 이동</button></section> : highlighted.content}</div></div>
       <details className="border-t bg-slate-50 px-3 py-2 text-[11px]" style={{ flex: '0 1 auto', minHeight: 26, maxHeight: '25%', overflow: 'auto', overscrollBehavior: 'contain' }}><summary className="sticky top-0 cursor-pointer bg-slate-50 font-medium">인터넷 실습 체크 · 자료 보관 {chainChecks.filter(item => item[1]).length}/6</summary><ol className="list-decimal space-y-1 py-2 pl-5">{chainChecks.map(([id, done, label]) => <li key={id} className={done ? 'text-green-700' : 'text-slate-500'}>{done ? '✓ ' : ''}{label}</li>)}</ol><p className="text-slate-500">검색·새 탭·뒤로/앞으로 이동도 화면 버튼으로 연습할 수 있어요. 단축키가 실제 브라우저에 적용되면 설정 및 기타 메뉴의 같은 명령을 사용하세요.</p></details>
-      {panel && <ViewportDialog title={panelTitle} onClose={() => { setPanel(null); setError(''); }} footer={panelFooter}>
+      {panel && panel !== 'menu' && panel !== 'favorites' && <ViewportDialog title={panelTitle} onClose={() => { setPanel(null); setError(''); }} footer={panelFooter}>
         {error && <p role="alert" className="mb-3 rounded bg-red-50 p-2 text-xs text-red-700">{error}</p>}
-        {panel === 'menu' && <div className="grid gap-2 text-xs"><button className={button} onClick={addTab}>새 탭</button><button className={button} onClick={openInPrivate}>새 InPrivate 창 <span className="ml-2 text-slate-400">Ctrl+Shift+N</span></button><button className={button} disabled={!closedTabs.length} onClick={restoreTab}>닫은 탭 다시 열기 <span className="ml-2 text-slate-400">Ctrl+Shift+T</span></button><button className={button} onClick={() => setPanel('favorites')}>즐겨찾기</button><button className={button} onClick={() => setPanel('downloads')}>다운로드</button><button className={button} onClick={showFind}>페이지에서 찾기 <span className="ml-2 text-slate-400">Ctrl+F</span></button><button className={button} onClick={() => setPanel('download-settings')}>설정 · 다운로드</button><button className={button} onClick={() => setPanel('clear-data')}>검색 데이터 지우기 <span className="ml-2 text-slate-400">Ctrl+Shift+Delete</span></button><div className="flex items-center justify-between gap-2">확대/축소<button aria-label="축소" className={button} disabled={zoom <= 75} onClick={() => setZoom(previous => Math.max(75, previous - 10))}>−</button>{zoom}%<button aria-label="확대" className={button} disabled={zoom >= 150} onClick={() => setZoom(previous => Math.min(150, previous + 10))}>+</button></div></div>}
         {panel === 'favorite-edit' && <form className="grid gap-3 text-xs" onSubmit={event => { event.preventDefault(); saveFavorite(); }}><label>이름<input aria-label="즐겨찾기 이름" value={draft.name} maxLength={100} onChange={event => setDraft(previous => ({ ...previous, name: event.target.value }))} className="mt-1 block w-full rounded border p-2" /></label><label>폴더<select aria-label="즐겨찾기 폴더" value={draft.folder} onChange={event => setDraft(previous => ({ ...previous, folder: event.target.value }))} className="mt-1 block w-full rounded border bg-white p-2">{FAVORITE_FOLDERS.map(folder => <option key={folder}>{folder}</option>)}</select></label><label>주소<input aria-label="즐겨찾기 주소" value={draft.url} onChange={event => setDraft(previous => ({ ...previous, url: event.target.value }))} className="mt-1 block w-full rounded border p-2" /></label></form>}
-        {panel === 'favorites' && <div className="space-y-4 text-xs">{data.favorites.length === 0 && <p className="text-slate-500">아직 즐겨찾기가 없습니다. 사이트를 연 뒤 주소창 아래의 별을 눌러 추가하세요.</p>}{FAVORITE_FOLDERS.map(folder => <section key={folder}><h3 className="mb-2 flex items-center gap-2 font-semibold"><FolderOpen size={15} />{folder}</h3><div className="space-y-2">{data.favorites.filter(item => item.folder === folder).map(favorite => <article key={favorite.id} className="flex min-w-0 flex-wrap items-center gap-1 rounded border p-2"><button className="min-w-0 flex-1 break-all text-left text-blue-700 hover:underline" aria-label={`${favorite.name} 즐겨찾기 열기`} onClick={() => openFavorite(favorite)}><span className="block font-medium">{favorite.name}</span><span className="block text-[10px] text-slate-500">{favorite.url}</span></button><button aria-label={`${favorite.name} 즐겨찾기 편집`} className={iconButton} onClick={() => editFavorite(favorite)}><Pencil size={14} /></button><button aria-label={`${favorite.name} 즐겨찾기 삭제`} className={iconButton} onClick={() => commit(previous => ({ ...previous, favorites: previous.favorites.filter(item => item.id !== favorite.id) }))}><Trash2 size={14} /></button></article>)}</div></section>)}</div>}
         {panel === 'clear-data' && <div className="space-y-3 text-xs"><CookieDiagram compact /><fieldset className="grid gap-2"><legend className="mb-1 font-semibold">지울 항목 (기간: 전체)</legend>{([['history', '검색 기록', '방문한 사이트 목록'], ['cookies', '쿠키 및 기타 사이트 데이터', '대부분의 사이트에서 로그아웃됩니다'], ['cache', '캐시된 이미지 및 파일', '사이트를 빨리 열려고 저장해 둔 그림']] as const).map(([id, label, note]) => <label key={id} className="flex items-start gap-2 rounded-md border border-slate-200 p-2"><input type="checkbox" className="mt-0.5" checked={clearOpts[id]} onChange={e => setClearOpts(o => ({ ...o, [id]: e.target.checked }))} /><span><span className="block font-medium">{label}</span><span className="block text-[11px] text-slate-500">{note}</span></span></label>)}</fieldset></div>}
         {panel === 'history' && <div className="grid gap-2 text-xs">{visits.length ? <><button className={button} onClick={() => setVisits([])}>검색 기록 지우기</button>{visits.map((url, index) => <button key={index} className={button + ' break-all text-left'} onClick={() => navigate(url)}>{url}</button>)}</> : <p className="text-slate-500">아직 기록이 없습니다.</p>}</div>}
         {panel === 'downloads' && <div className="space-y-3 text-xs"><button className={button} onClick={() => setPanel('download-settings')}>다운로드 설정 · 저장 위치 변경</button><p className="text-[11px] leading-relaxed text-slate-500">아래 위치는 앱 안의 연습 폴더입니다. PC로 내보낸 TXT는 실제 브라우저의 다운로드 설정에 따라 저장됩니다.</p>{records.length === 0 && <p className="text-slate-500">아직 다운로드한 파일이 없습니다.</p>}{records.map(record => { const actual = files.find(file => file.id === record.fileId); const available = actual && !actual.deleted; return <article key={record.fileId} className="min-w-0 rounded border p-3"><p className="break-all font-semibold">{actual?.name || record.name}</p><p className="my-1 break-all text-[11px] text-slate-500">{available ? fileFolderPath(files, actual.parent) : '파일이 삭제되었거나 없습니다.'}</p><p className="mb-2 break-all text-[10px] text-slate-500">출처: {record.sourceUrl}</p><div className="flex flex-wrap gap-2"><button className={button} disabled={!available} onClick={() => revealFile(record.fileId)}>폴더에 표시</button></div></article>; })}</div>}
         {panel === 'download-settings' && <div className="space-y-4 text-xs"><p className="text-[11px] text-slate-500">설정 및 기타 → 설정 → 다운로드</p><section className="rounded border p-3"><h3 className="mb-2 font-semibold">위치</h3><p className="mb-2 break-all">{fileFolderPath(files, data.settings.downloadFolderId)}</p><button className={button} onClick={() => chooseFolder('default')}>저장 위치 변경</button></section><label className="flex items-start gap-2"><input type="checkbox" checked={data.settings.askWhereEachTime} onChange={event => commit(previous => ({ ...previous, settings: { ...previous.settings, askWhereEachTime: event.target.checked } }))} /><span>다운로드할 때마다 저장 위치 묻기</span></label><p className="leading-relaxed text-slate-500">이 설정은 앞으로 받는 연습 파일에 적용됩니다. 기존 파일을 옮기려면 다운로드 목록의 폴더에 표시를 누르고 파일 탐색기에서 이동하세요. 실제 PC의 Edge 다운로드 위치는 변경하지 않습니다.</p></div>}
         {panel === 'folder' && <div className="space-y-3 text-xs"><p>앱 안의 연습 저장 폴더를 선택하세요.</p><label className="block">폴더<select aria-label="다운로드 저장 폴더" className="mt-2 block w-full rounded border bg-white p-2" value={folderChoice} onChange={event => setFolderChoice(event.target.value)}>{files.filter(file => file.kind === 'folder' && validFolder(files, file.id)).map(folder => <option key={folder.id} value={folder.id}>{fileFolderPath(files, folder.id)}</option>)}</select></label>{folderMode === 'default' && <p className="leading-relaxed text-slate-500">기본 위치를 바꿔도 이미 다운로드한 파일은 이동하지 않습니다.</p>}</div>}
       </ViewportDialog>}
+      {panel === 'menu' && <EdgePopMenu ariaLabel="설정 및 기타" entries={mainMenu} position={popAnchor} onClose={() => setPanel(null)} />}
+      {tabMenu && <EdgePopMenu ariaLabel="탭 메뉴" entries={tabMenuEntries} position={tabMenu} onClose={() => setTabMenu(null)} />}
+      {panel === 'favorites' && <>
+        <EdgePopup role="dialog" ariaLabel="즐겨찾기" position={popAnchor} width="min(22rem, calc(100vw - 16px))" onClose={() => { setPanel(null); setFavMore(false); }} className="flex flex-col">
+          <header className="flex shrink-0 items-center gap-0.5 px-3 py-2">
+            <h2 className="flex-1 font-semibold">즐겨찾기</h2>
+            <button type="button" aria-label="이 페이지를 즐겨찾기에 추가" title="이 페이지를 즐겨찾기에 추가" className={hubButton} onClick={() => editFavorite()}><BookmarkPlus size={16} /></button>
+            <button type="button" aria-label="폴더 추가" title="폴더 추가" className={hubButton} onClick={() => notInPractice('폴더 추가')}><FolderPlus size={16} /></button>
+            <button type="button" aria-label="즐겨찾기 검색" title="즐겨찾기 검색" className={hubButton} onClick={() => setFavFilter(previous => previous === null ? '' : null)}><Search size={16} /></button>
+            <button type="button" aria-label="추가 옵션" title="추가 옵션" className={hubButton + (favMore ? ' bg-slate-200' : '')} onClick={() => setFavMore(value => !value)}><MoreHorizontal size={16} /></button>
+            <button type="button" aria-label="즐겨찾기 고정" title="즐겨찾기 고정" className={hubButton} onClick={() => notInPractice('즐겨찾기 고정')}><Pin size={16} /></button>
+          </header>
+          {favFilter !== null && <div className="shrink-0 px-3 pb-2"><input autoFocus aria-label="즐겨찾기 검색어" value={favFilter} onChange={event => setFavFilter(event.target.value)} placeholder="즐겨찾기 검색" className="w-full rounded border px-2 py-1" /></div>}
+          <div className="min-h-[120px] px-1 pb-2">
+            {data.favorites.length === 0 && <p className="px-3 py-2 text-xs text-slate-500">아직 즐겨찾기가 없습니다. 사이트를 연 뒤 주소창 옆의 별을 눌러 추가하세요.</p>}
+            {FAVORITE_FOLDERS.map(folder => <div key={folder}>
+              <div className="flex items-center gap-2 px-2 py-1.5 font-medium"><FolderOpen size={15} className="text-amber-500" />{folder}</div>
+              {data.favorites.filter(item => item.folder === folder && favoriteMatch(item)).map(favorite => <div key={favorite.id} className="group flex min-w-0 items-center gap-1 rounded pl-7 pr-1 hover:bg-slate-100">
+                <button type="button" className="flex min-w-0 flex-1 items-center gap-2 py-1.5 text-left" aria-label={`${favorite.name} 즐겨찾기 열기`} title={favorite.url} onClick={() => openFavorite(favorite)}><EdgeIcon className="h-4 w-4 shrink-0" /><span className="truncate">{favorite.name}</span></button>
+                <button type="button" aria-label={`${favorite.name} 즐겨찾기 편집`} className={iconButton} onClick={() => editFavorite(favorite)}><Pencil size={13} /></button>
+                <button type="button" aria-label={`${favorite.name} 즐겨찾기 삭제`} className={iconButton} onClick={() => commit(previous => ({ ...previous, favorites: previous.favorites.filter(item => item.id !== favorite.id) }))}><Trash2 size={13} /></button>
+              </div>)}
+            </div>)}
+          </div>
+        </EdgePopup>
+        {favMore && <EdgePopMenu ariaLabel="즐겨찾기 추가 옵션" entries={favoritesMore} position={{ top: popAnchor.top + 40, right: popAnchor.right + 8 }} width="min(18rem, calc(100vw - 16px))" onClose={() => setFavMore(false)} />}
+      </>}
+      <div className="shrink-0 border-t bg-slate-50 px-2 py-1.5" aria-label="화면 단축키">
+        {currentQuestType === 'edge-restore-tab' && <p className="mb-1 text-[11px] leading-snug text-amber-800">키보드로 Ctrl+Shift+T를 누르면 지금 쓰고 계신 진짜 Edge·Chrome이 먼저 받아서, 실제로 닫았던 창이 열릴 수 있습니다. 실습에서는 아래 단추를 누르세요.</p>}
+        <div className="flex items-center gap-1.5 overflow-x-auto">
+          <span className="shrink-0 text-[11px] text-slate-500">화면 단축키</span>
+          {SCREEN_SHORTCUTS.map(item => <button key={item.label} type="button" aria-label={`화면 단축키 ${item.keys.join('+')} ${item.label}`} title={item.label} onClick={() => runScreenShortcut(item.id)} className={'flex shrink-0 items-center gap-1 rounded-lg border bg-white px-2 py-1 hover:bg-slate-100 ' + (item.quest === currentQuestType ? 'ring-2 ring-yellow-400 animate-pulse-highlight' : '')}>
+            {item.keys.map((k, i) => <span key={k} className="flex items-center gap-1">{i > 0 && <span className="text-slate-400">+</span>}<kbd className="rounded border border-b-2 border-slate-300 bg-white px-1.5 font-sans text-[11px] font-semibold">{k}</kbd></span>)}
+            <span className="ml-1 text-[11px]">{item.label}</span>
+          </button>)}
+        </div>
+      </div>
     </div>
   </WindowFrame>;
 };

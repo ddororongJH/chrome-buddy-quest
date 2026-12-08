@@ -40,7 +40,7 @@ describe('expanded Edge learning flow', () => {
     expect(reveal).toHaveBeenCalledOnce(); expect((reveal.mock.calls[0][0] as CustomEvent).detail).toEqual({ fileId: file.id });
     expect(localStorage.getItem('win-explorer-reveal-file')).toBe(file.id);
     rerender(<EdgeWindow onClose={() => {}} currentQuestType="edge-download-location" onQuestComplete={done} />);
-    menu(); fireEvent.click(screen.getByRole('button', { name: '설정 · 다운로드' })); fireEvent.click(screen.getByRole('button', { name: '저장 위치 변경' }));
+    menu(); fireEvent.click(screen.getByRole('menuitem', { name: '설정' })); fireEvent.click(screen.getByRole('button', { name: '저장 위치 변경' }));
     fireEvent.change(screen.getByLabelText('다운로드 저장 폴더'), { target: { value: 'documents' } }); fireEvent.click(screen.getByRole('button', { name: '폴더 선택' }));
     expect(loadEdgeData().settings.downloadFolderId).toBe('documents'); expect(loadPracticeFiles().find(item => item.id === file.id)?.parent).toBe('downloads'); expect(done).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByRole('button', { name: '닫기' })); fireEvent.click(screen.getByRole('button', { name: '안전한 인터넷 사용 안내.txt 다운로드' }));
@@ -49,13 +49,13 @@ describe('expanded Edge learning flow', () => {
   });
   it('highlights real page matches, navigates matches, and restores the last closed tab with its URL', () => {
     const done = vi.fn(); const { rerender } = render(<EdgeWindow onClose={() => {}} currentQuestType="edge-find-text" onQuestComplete={done} />);
-    visitSchool(); menu(); fireEvent.click(screen.getByRole('button', { name: /페이지에서 찾기/ }));
+    visitSchool(); menu(); fireEvent.click(screen.getByRole('menuitem', { name: /페이지에서 찾기/ }));
     fireEvent.change(screen.getByLabelText('페이지에서 찾을 내용'), { target: { value: '안전' } });
     const marks = document.querySelectorAll('mark[data-edge-match]'); expect(marks.length).toBeGreaterThan(1); expect(done).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByLabelText('다음 일치 항목')); expect(document.querySelector('mark[data-edge-match="1"]')).toHaveClass('bg-orange-300');
     fireEvent.click(screen.getByLabelText('찾기 닫기')); fireEvent.click(screen.getByLabelText('1번 탭 닫기'));
     rerender(<EdgeWindow onClose={() => {}} currentQuestType="edge-restore-tab" onQuestComplete={done} />);
-    menu(); fireEvent.click(screen.getByRole('button', { name: /닫은 탭 다시 열기/ }));
+    fireEvent.contextMenu(screen.getByRole('tab')); fireEvent.click(screen.getByRole('menuitem', { name: /닫힌 탭 다시 열기/ }));
     expect(screen.getByLabelText('검색 또는 웹 주소 입력')).toHaveValue('https://school.example/'); expect(done).toHaveBeenCalledTimes(2);
   });
   it('does not complete a favorite action when persistent storage is blocked', () => {
