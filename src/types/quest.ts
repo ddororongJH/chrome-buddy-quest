@@ -241,18 +241,6 @@ export const WRONG_CLICK_HINTS: Record<QuestType, string> = {
 export const QUESTS: Omit<Quest, "completed" | "starsEarned">[] = [
   // Mouse basics
   {
-    id: "click", title: "한 번 누르기(클릭)", description: "마우스 왼쪽 버튼을 한 번 누르는 동작입니다.",
-    instruction: "바탕화면의 ⭐ 별 표시를 마우스 왼쪽 버튼으로 한 번 누르세요.",
-    points: 10, type: "click", category: "mouse",
-    hint: "별 위에 화살표를 올린 뒤 왼쪽 버튼을 한 번만 누르시면 됩니다.", termKey: "click",
-  },
-  {
-    id: "double-click", title: "두 번 눌러 열기(더블클릭)", description: "아이콘을 열 때는 빠르게 두 번 누릅니다.",
-    instruction: "바탕화면의 '내 PC' 아이콘을 왼쪽 버튼으로 빠르게 두 번 누르세요.",
-    points: 15, type: "double-click", category: "mouse",
-    hint: "두 번 사이 간격이 길면 열리지 않습니다. '딸깍딸깍' 하고 이어서 누르세요.", termKey: "double-click",
-  },
-  {
     id: "right-click", title: "오른쪽 버튼으로 메뉴 열기", description: "오른쪽 버튼을 누르면 할 수 있는 일의 목록이 나옵니다.",
     instruction: "바탕화면의 빈 곳에서 마우스 오른쪽 버튼을 누르세요.",
     points: 15, type: "right-click", category: "mouse",
@@ -283,24 +271,6 @@ export const QUESTS: Omit<Quest, "completed" | "starsEarned">[] = [
     instruction: "바탕화면의 '내 PC' 아이콘을 빠르게 두 번 눌러 여세요.",
     points: 15, type: "open-mypc", category: "windows",
     hint: "빠르게 두 번 누르면 창이 열립니다.",
-  },
-  {
-    id: "wheel-scroll", title: "휠로 아래쪽 보기", description: "화면에 다 보이지 않는 내용은 휠을 굴려서 봅니다.",
-    instruction: "내 PC 창 위에 화살표를 올리고 마우스 가운데 휠을 아래로 굴리세요.",
-    points: 15, type: "wheel-scroll", category: "windows",
-    hint: "마우스 두 버튼 사이의 작은 바퀴가 휠입니다. 몸 쪽으로 굴리면 아래로 내려갑니다.",
-  },
-  {
-    id: "window-move-resize", title: "창 옮기고 크기 바꾸기", description: "창은 원하는 자리로 옮기거나 크기를 바꿀 수 있습니다.",
-    instruction: "창 맨 위의 제목 줄을 끌어서 옮기거나, 오른쪽 아래 모서리를 끌어서 크기를 바꾸세요.",
-    points: 15, type: "window-move-resize", category: "windows",
-    hint: "제목 줄을 누른 채 움직이면 창이 따라옵니다. 모서리를 끌면 크기가 바뀝니다.",
-  },
-  {
-    id: "close-mypc", title: "창 닫기", description: "다 쓴 창은 닫아서 화면을 정리합니다.",
-    instruction: "'내 PC' 창의 오른쪽 위에 있는 X 버튼을 누르세요.",
-    points: 10, type: "close-mypc", category: "windows",
-    hint: "창 오른쪽 위 모서리의 X 가 닫기 버튼입니다.",
   },
   {
     id: "create-file", title: "새 폴더 만들기", description: "폴더는 서류를 모아 두는 서류철과 같습니다.",
@@ -440,12 +410,6 @@ export const QUESTS: Omit<Quest, "completed" | "starsEarned">[] = [
     instruction: "Edge 오른쪽 위의 점 세 개(…) 메뉴를 누르고 '새 InPrivate 창' 을 누르세요. 단축키는 Ctrl+Shift+N 입니다.",
     points: 15, type: "edge-inprivate", category: "internet",
     hint: "시크릿 모드라고 해서 완전히 숨겨지는 것은 아닙니다. 내려받은 파일은 남고, 기관 네트워크 관리자에게는 접속 기록이 보일 수 있습니다.", termKey: "url",
-  },
-  {
-    id: "close-edge", title: "인터넷(Edge) 닫기", description: "다 쓴 인터넷 창을 닫습니다.",
-    instruction: "Edge 창의 오른쪽 위 X 버튼을 누르세요.",
-    points: 10, type: "close-edge", category: "internet",
-    hint: "창 오른쪽 위 모서리의 X 버튼입니다.",
   },
   // Chrome
   {

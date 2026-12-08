@@ -716,12 +716,6 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
     return () => window.removeEventListener("keydown", handler);
   }, [currentQuestType, selectedFile, triggerSuccess]);
 
-  // Volume slider — success when reaches 50 (±2)
-  useEffect(() => {
-    if (currentQuestType === "volume-control" && volume === 50) {
-      triggerSuccess();
-    }
-  }, [volume, currentQuestType, triggerSuccess]);
 
   // Window move/resize quest — listen to WindowFrame events
   useEffect(() => {
@@ -1394,7 +1388,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
                           min={0}
                           max={100}
                           value={volume}
-                          aria-label="볼륨" onChange={(e) => {setVolume(Number(e.target.value));updateWindowsPreferences({volume:Number(e.target.value)});setMuted(false);}}
+                          aria-label="볼륨" onChange={(e) => {const next=Number(e.target.value);setVolume(next);updateWindowsPreferences({volume:next});setMuted(false);if(currentQuestType==="volume-control"&&next===50)triggerSuccess();}}
                           className={`flex-1 accent-blue-500 ${currentQuestType === "volume-control" ? "animate-pulse-highlight rounded" : ""}`}
                         />
                         <span className="text-xs text-gray-500 w-8 text-right">{volume}</span>

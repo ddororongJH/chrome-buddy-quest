@@ -21,12 +21,12 @@ describe('learner progress flow',()=>{
   it('keeps a completed task visible until the learner explicitly advances',()=>{
     vi.useFakeTimers();render(<Index />);fireEvent.click(screen.getByText('start'));
     fireEvent.click(screen.getByText('perform mission'));
-    expect(screen.getByTestId('mission')).toHaveTextContent('click');
+    expect(screen.getByTestId('mission')).toHaveTextContent('right-click');
     act(()=>vi.advanceTimersByTime(60_000));
-    expect(screen.getByTestId('mission')).toHaveTextContent('click');
+    expect(screen.getByTestId('mission')).toHaveTextContent('right-click');
     expect(screen.getByText('mission complete')).toBeInTheDocument();
     fireEvent.click(screen.getByText('praise next'));
-    expect(screen.getByTestId('mission')).toHaveTextContent('double-click');
+    expect(screen.getByTestId('mission')).toHaveTextContent('drag-drop');
   });
   it('repeating a task does not award duplicate stars or strand the learner',()=>{
     render(<Index />);fireEvent.click(screen.getByText('start'));
@@ -36,12 +36,12 @@ describe('learner progress flow',()=>{
     fireEvent.click(screen.getByText('perform mission'));
     expect(screen.getByTestId('stars')).toHaveTextContent('3');
     fireEvent.click(screen.getByText('praise next'));
-    expect(screen.getByTestId('mission')).toHaveTextContent('double-click');
+    expect(screen.getByTestId('mission')).toHaveTextContent('drag-drop');
   });
   it('resumes the next unfinished task after reloading a completed first task',()=>{
-    localStorage.setItem(STORAGE_KEY,JSON.stringify({version:2,currentQuest:0,screen:'tutorial',questsState:[{id:'click',completed:true,starsEarned:3}]}));
+    localStorage.setItem(STORAGE_KEY,JSON.stringify({version:2,currentQuest:0,screen:'tutorial',questsState:[{id:'right-click',completed:true,starsEarned:3}]}));
     render(<Index />);fireEvent.click(screen.getByText('start'));
-    expect(screen.getByTestId('mission')).toHaveTextContent('double-click');
+    expect(screen.getByTestId('mission')).toHaveTextContent('drag-drop');
     expect(screen.getByTestId('stars')).toHaveTextContent('3');
   });
   it('shows a useful notice when progress cannot be saved',()=>{
