@@ -83,6 +83,7 @@ export const QUEST_VALIDATORS: Partial<Record<QuestType, QuestValidator>> = {
   "edge-download-move": on("DOWNLOAD_MOVED", e => hasValue(e.fileId) && hasValue(e.from) && hasValue(e.to) && e.from.trim() !== e.to.trim() ? 'pass' : 'ignore'),
   "edge-download-location": on("DOWNLOAD_LOCATION_CHANGED", e => hasValue(e.folderId) && e.folderId.trim() !== 'downloads' ? 'pass' : 'ignore'),
   "edge-find-text": on("BROWSER_TEXT_FOUND", e => e.query.trim() === '안전' && Number.isFinite(e.matches) && e.matches > 0 ? 'pass' : 'ignore'),
+  "edge-clear-cookies": on("BROWSING_DATA_CLEARED", e => e.cookies ? "pass" : "ignore"),
   "edge-restore-tab": on("BROWSER_TAB_RESTORED", e => isTrustedPracticeSite(e.url) ? 'pass' : 'wrong'),
   "edge-inprivate": on("BROWSER_PRIVATE_OPENED", (e) => (e.browser === "edge" ? "pass" : "ignore")),
   "chrome-open": on("APP_OPENED", (e) => (e.app === "chrome" ? "pass" : "wrong")),

@@ -51,7 +51,7 @@ const QUEST_APP_MAP: Partial<Record<QuestType, OpenApp>> = {
   "shortcut-emoji": "hangul",
   "excel-input": "excel",
   "type-url": "edge",
-  "edge-favorite-add":"edge","edge-favorite-open":"edge","edge-download-file":"edge","edge-download-reveal":"edge","edge-download-move":"mypc","edge-download-location":"edge","edge-find-text":"edge","edge-restore-tab":"edge",
+  "edge-favorite-add":"edge","edge-favorite-open":"edge","edge-download-file":"edge","edge-download-reveal":"edge","edge-download-move":"mypc","edge-download-location":"edge","edge-find-text":"edge","edge-restore-tab":"edge","edge-clear-cookies":"edge",
   "ppt-text": "ppt",
   "ppt-font-size": "ppt",
   "ppt-font-family": "ppt",
@@ -72,7 +72,7 @@ const APP_INTERNAL_QUESTS: QuestType[] = [
   "excel-input",
   "ppt-text", "ppt-font-size", "ppt-font-family", "ppt-image", "ppt-image-resize",
   "type-url",
-  "edge-favorite-add","edge-favorite-open","edge-download-file","edge-download-reveal","edge-download-move","edge-download-location","edge-find-text","edge-restore-tab",
+  "edge-favorite-add","edge-favorite-open","edge-download-file","edge-download-reveal","edge-download-move","edge-download-location","edge-find-text","edge-restore-tab","edge-clear-cookies",
   "wheel-scroll", "window-move-resize",
   "shift-select", "permanent-delete", "folder-user", "folder-documents", "folder-programs",
   ...SHORTCUT_QUEST_DEFS.map(d => d.id),
@@ -1347,13 +1347,12 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
                       <QSTile
                         icon={<WindowsGlyph name="wifi" size={20} />}
                         label={wifiConnected ? wifiSelected || "Wi-Fi" : "Wi-Fi"}
-                        active={wifiConnected}
+                        active={wifiEnabled}
                         chevron
                         highlight={isHighlighted("wifi")}
                         onClick={() => setWifiSubOpen(true)} onToggle={()=>{const next=!wifiEnabled;setWifiEnabled(next);setWifiConnected(false);if(!next)setHotspot(false);updateWindowsPreferences({wifi:next,network:""});if(next&&!airplane)wifiTurnedOn();}}
                       />
                       <QSTile icon={<WindowsGlyph name="bluetooth" size={20} />} label={bluetooth?"Bluetooth 켜짐":"Bluetooth"} active={bluetooth} onClick={()=>{setBluetooth(v=>!v);updateWindowsPreferences({bluetooth:!bluetooth});}} />
-                      <QSTile icon={<WindowsGlyph name="airplane" size={20} />} label="비행기 모드" active={airplane} onClick={()=>{const next=!airplane;setAirplane(next);setWifiConnected(false);if(next)setHotspot(false);updateWindowsPreferences({wifi:!next&&wifiEnabled,network:""});if(!next&&wifiEnabled)wifiTurnedOn();}} />
                       <QSTile icon={<RadioTower size={20} />} label="모바일 핫스팟" active={hotspot} highlight={isHighlighted("hotspot")} onClick={()=>{if(!wifiEnabled||airplane||!wifiConnected){setHotspotNote("핫스팟을 켜려면 먼저 Wi-Fi 에 연결되어 있어야 합니다.");return;}const next=!hotspot;setHotspot(next);setHotspotNote("");if(emit({type:"HOTSPOT_TOGGLED",on:next})==="ignore"&&next&&currentQuestType==="hotspot-on")triggerSuccess();}} />
                       <QSTile icon={<WindowsGlyph name="night-light" size={20} />} label="야간 모드" active={nightLight} onClick={()=>setNightLight(v=>!v)} />
                       <QSTile icon={<WindowsGlyph name="accessibility" size={20} />} label="접근성" chevron onClick={()=>openSettings("accessibility")} />

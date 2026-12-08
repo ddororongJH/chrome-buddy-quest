@@ -48,6 +48,7 @@ export type QuestType =
   | "edge-download-location"
   | "edge-find-text"
   | "edge-restore-tab"
+  | "edge-clear-cookies"
   | "close-edge"
   | "volume-control"
   | "wifi-on"
@@ -133,6 +134,7 @@ export const TERMS: Record<string, { term: string; meaning: string; emoji: strin
   shutdown: { term: "시스템 종료", meaning: "컴퓨터를 안전하게 끄는 방법입니다. 시작 → 전원 → 시스템 종료 순서로 하세요.", emoji: "🔴" },
   volume: { term: "볼륨(소리 크기)", meaning: "스피커에서 나오는 소리의 크기입니다. 작업 표시줄의 🔊 아이콘에서 조절할 수 있습니다.", emoji: "🔊" },
   specs: { term: "사양", meaning: "컴퓨터의 성능 목록입니다. 프로세서(CPU)는 계산 속도, 메모리(RAM)는 한 번에 여러 일을 하는 힘, 버전은 Windows 가 얼마나 최신인지를 뜻합니다.", emoji: "🖥️" },
+  cookie: { term: "쿠키", meaning: "사이트가 내 브라우저에 맡겨 두는 작은 메모입니다. 로그인 상태나 설정을 기억합니다. 지우면 사이트마다 로그아웃됩니다.", emoji: "🍪" },
   wifi: { term: "와이파이(Wi-Fi)", meaning: "선 없이 인터넷에 연결하는 방법입니다. 네트워크를 선택하고 비밀번호를 입력하면 연결됩니다.", emoji: "📶" },
   shortcut: { term: "단축키", meaning: "키보드 두 개 이상을 동시에 눌러서 빠르게 명령하는 방법입니다. 예: Ctrl+C는 복사입니다.", emoji: "⌨️" },
 };
@@ -165,6 +167,7 @@ export const WRONG_CLICK_HINTS: Record<QuestType, string> = {
   "edge-download-move": "다운로드한 파일을 고르고 잘라내기 → 다른 폴더 → 붙여넣기 순서로 옮기세요.",
   "edge-download-location": "Edge 설정의 다운로드에서 저장 위치를 ‘다운로드’ 이외의 폴더로 바꾸세요.",
   "edge-find-text": "안전 안내가 있는 연습 사이트에서 Ctrl+F를 누르고 ‘안전’을 찾으세요.",
+  "edge-clear-cookies": "Edge 오른쪽 위 … 메뉴 → '검색 데이터 지우기' 를 열고, '쿠키 및 기타 사이트 데이터' 를 체크한 채 '지금 지우기' 를 누르세요.",
   "edge-restore-tab": "연습 사이트를 연 탭을 닫은 다음 Ctrl+Shift+T 또는 닫은 탭 다시 열기를 사용하세요.",
   "close-edge": "Edge 창의 오른쪽 위 X 버튼을 누르세요.",
   "volume-control": "작업 표시줄 오른쪽의 🔊 아이콘을 눌러 슬라이더를 50 까지 옮기세요.",
@@ -405,6 +408,12 @@ export const QUESTS: Omit<Quest, "completed" | "starsEarned">[] = [
     hint: "닫은 탭이 아직 없으면 school.example 을 연 다음 탭의 X 를 누르세요. 창 전체의 X 가 아니라 탭의 X 입니다.", termKey: "shortcut",
   },
   {
+    id: "edge-clear-cookies", title: "쿠키 알아보고 지우기", description: "쿠키는 사이트가 내 브라우저에 맡겨 두는 작은 메모입니다. 덕분에 로그인이 유지되지만, 여럿이 쓰는 컴퓨터에서는 다른 사람이 내 계정으로 들어갈 수 있습니다. 사이트가 이상하게 동작할 때도 쿠키를 지우면 해결되는 경우가 많습니다.",
+    instruction: "Edge 를 열고 오른쪽 위 … (설정 및 기타) → '검색 데이터 지우기' 를 누르세요. 위쪽 쿠키 개념도를 읽고, '쿠키 및 기타 사이트 데이터' 를 체크한 채 '지금 지우기' 를 누르세요.",
+    points: 20, type: "edge-clear-cookies", category: "internet",
+    hint: "단축키는 Ctrl+Shift+Delete 입니다. 실제 Chrome 에서도 같은 단축키로 '인터넷 사용 기록 삭제' 창이 열립니다. 쿠키를 지우면 사이트마다 다시 로그인해야 합니다.", termKey: "cookie",
+  },
+  {
     id: "edge-inprivate", title: "Edge 시크릿 모드(InPrivate) 열기", description: "여럿이 쓰는 컴퓨터에서 내 계정으로 로그인해야 할 때 씁니다. 창을 닫으면 방문 기록과 로그인 정보가 그 컴퓨터에 남지 않습니다. Edge 에서는 이름이 InPrivate 입니다.",
     instruction: "Edge 오른쪽 위의 점 세 개(…) 메뉴를 누르고 '새 InPrivate 창' 을 누르세요. 단축키는 Ctrl+Shift+N 입니다.",
     points: 15, type: "edge-inprivate", category: "internet",
@@ -502,10 +511,10 @@ export const QUESTS: Omit<Quest, "completed" | "starsEarned">[] = [
     hint: "작업 표시줄 오른쪽의 🔊 아이콘을 누르면 조절 막대가 나옵니다.", termKey: "volume",
   },
   {
-    id: "wifi-on", title: "노트북 Wi-Fi 켜기", description: "노트북에서 와이파이 목록이 안 보이면 Wi-Fi 가 꺼져 있거나 비행기 모드가 켜져 있는 경우가 많습니다. 출장지나 회의실에서 인터넷이 안 될 때 가장 먼저 확인할 곳입니다.",
+    id: "wifi-on", title: "노트북 Wi-Fi 켜기", description: "노트북에서 와이파이 목록이 안 보이면 Wi-Fi 가 꺼져 있는 경우가 많습니다. 출장지나 회의실에서 인터넷이 안 될 때 가장 먼저 확인할 곳입니다.",
     instruction: "작업 표시줄 오른쪽의 🌐 아이콘을 눌러 빠른 설정을 열고, 꺼져 있는 Wi-Fi 단추를 눌러 켜세요.",
     points: 15, type: "wifi-on", category: "settings",
-    hint: "단추가 파랗게 바뀌면 켜진 것입니다. 실제 노트북에서는 비행기 모양 단추가 파랗게 켜져 있으면 먼저 꺼야 하고, 키보드 맨 위 줄에 비행기나 전파 그림이 있는 키(Fn 과 함께 누름)로도 켤 수 있습니다.", termKey: "wifi",
+    hint: "Wi-Fi 단추의 왼쪽 부분을 누르면 켜지고 꺼집니다. 오른쪽 > 를 누르면 와이파이 목록이 나옵니다. 노트북에 따라 키보드 맨 위 줄의 전파 그림 키(Fn 과 함께 누름)로도 켤 수 있습니다.", termKey: "wifi",
   },
   {
     id: "wifi-connect", title: "와이파이 연결하기", description: "선 없이 인터넷에 연결하는 방법입니다.",

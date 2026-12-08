@@ -69,6 +69,7 @@ export type LearningEvent =
   | { type: "VOLUME_CHANGED"; value: number }
   | { type: "WIFI_CONNECTED"; ssid: string; password?: string }
   | { type: "WIFI_TOGGLED"; on: boolean }
+  | { type: "BROWSING_DATA_CLEARED"; cookies: boolean }
   | { type: "HOTSPOT_TOGGLED"; on: boolean }
   | { type: "SYSTEM_SHUTDOWN" }
   | { type: "SYSTEM_SLEEP" };
@@ -104,6 +105,7 @@ export const APP_FOR_QUEST: Partial<Record<QuestType, AppName>> = {
   "edge-download-location": "edge",
   "edge-find-text": "edge",
   "edge-restore-tab": "edge",
+  "edge-clear-cookies": "edge",
   "edge-inprivate": "edge",
   "chrome-incognito": "chrome",
   "chrome-har-jobs": "chrome",

@@ -18,3 +18,10 @@ describe("Wi-Fi and hotspot quests", () => {
     expect(validateEvent("hotspot-on", { type: "HOTSPOT_TOGGLED", on: false })).toBe("ignore");
   });
 });
+
+describe("cookie quest", () => {
+  it("passes only when cookies were included", () => {
+    expect(validateEvent("edge-clear-cookies", { type: "BROWSING_DATA_CLEARED", cookies: true })).toBe("pass");
+    expect(validateEvent("edge-clear-cookies", { type: "BROWSING_DATA_CLEARED", cookies: false })).toBe("ignore");
+  });
+});
