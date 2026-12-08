@@ -68,10 +68,10 @@ const CharacterPraise = ({
           ))}
         </div>
         <motion.div
-          initial={{ opacity: 0, y: 30, scale: 0.8 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -20, scale: 0.8 }}
-          className="fixed bottom-[min(5rem,8vh)] left-1/2 -translate-x-1/2 z-[110] flex items-end gap-2 w-[min(420px,calc(100vw-16px))] max-h-[calc(100dvh-16px)] overflow-y-auto"
+          initial={{ opacity: 0, x: "-50%", y: 30, scale: 0.8 }}
+          animate={{ opacity: 1, x: "-50%", y: 0, scale: 1 }}
+          exit={{ opacity: 0, x: "-50%", y: -20, scale: 0.8 }}
+          className="fixed bottom-[min(5rem,8vh)] left-1/2 z-[110] flex items-end gap-2 w-[min(420px,calc(100vw-16px))] max-h-[calc(100dvh-16px)] overflow-y-auto"
         >
           {/* Character */}
           <motion.div
