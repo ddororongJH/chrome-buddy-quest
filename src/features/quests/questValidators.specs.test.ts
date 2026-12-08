@@ -25,3 +25,12 @@ describe("cookie quest", () => {
     expect(validateEvent("edge-clear-cookies", { type: "BROWSING_DATA_CLEARED", cookies: false })).toBe("ignore");
   });
 });
+
+describe("Microsoft account and profile quests", () => {
+  it("accepts a finished or existing account and a photo change", () => {
+    expect(validateEvent("ms-account", { type: "MS_ACCOUNT_CHECKED", joined: true })).toBe("pass");
+    expect(validateEvent("ms-account", { type: "MS_ACCOUNT_CHECKED", joined: false })).toBe("ignore");
+    expect(validateEvent("ms-profile", { type: "PROFILE_UPDATED", field: "photo" })).toBe("pass");
+    expect(validateEvent("ms-profile", { type: "PROFILE_UPDATED", field: "name" })).toBe("ignore");
+  });
+});

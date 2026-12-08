@@ -89,6 +89,8 @@ export type QuestType =
   | "chrome-extension"
   | "chrome-devmode"
   | "power-mode"
+  | "ms-account"
+  | "ms-profile"
   | "pc-specs"
   | "windows-version"
   | "ai-open"
@@ -135,6 +137,7 @@ export const TERMS: Record<string, { term: string; meaning: string; emoji: strin
   save: { term: "저장", meaning: "작업한 내용을 컴퓨터에 보관하는 것입니다. 저장하지 않으면 사라질 수 있습니다.", emoji: "💾" },
   shutdown: { term: "시스템 종료", meaning: "컴퓨터를 안전하게 끄는 방법입니다. 시작 → 전원 → 시스템 종료 순서로 하세요.", emoji: "🔴" },
   volume: { term: "볼륨(소리 크기)", meaning: "스피커에서 나오는 소리의 크기입니다. 작업 표시줄의 🔊 아이콘에서 조절할 수 있습니다.", emoji: "🔊" },
+  account: { term: "계정", meaning: "서비스를 쓰는 나만의 자리입니다. 아이디(보통 이메일)와 암호로 들어갑니다. Microsoft 계정 하나로 Windows, OneDrive, Outlook 을 함께 씁니다.", emoji: "🪪" },
   specs: { term: "사양", meaning: "컴퓨터의 성능 목록입니다. 프로세서(CPU)는 계산 속도, 메모리(RAM)는 한 번에 여러 일을 하는 힘, 버전은 Windows 가 얼마나 최신인지를 뜻합니다.", emoji: "🖥️" },
   cookie: { term: "쿠키", meaning: "사이트가 내 브라우저에 맡겨 두는 작은 메모입니다. 로그인 상태나 설정을 기억합니다. 지우면 사이트마다 로그아웃됩니다.", emoji: "🍪" },
   zip: { term: "압축(ZIP)", meaning: "여러 파일을 .zip 파일 하나로 묶는 것입니다. 보내기 쉽고 크기가 줄어듭니다. 받은 쪽은 '모두 압축 풀기' 로 다시 꺼내 씁니다.", emoji: "🗜️" },
@@ -221,6 +224,8 @@ export const WRONG_CLICK_HINTS: Record<QuestType, string> = {
   "chrome-extension": "웹 스토어에서 프로그램 하나를 고른 뒤 'Chrome에 추가' → '확장 프로그램 추가' 순서입니다.",
   "chrome-devmode": "점 세 개(⋮) 메뉴 → 확장 프로그램 관리 화면의 오른쪽 위에 '개발자 모드' 스위치가 있습니다.",
   "power-mode": "설정 → 시스템 → 전원 & 배터리 → 전원 모드에서 '최고의 전력 효율성' 을 고르세요.",
+  "ms-account": "설정 → 계정 → '사용자 정보' 의 'Microsoft 계정 만들기' 로 가입한 뒤 '가입을 마쳤습니다' 를 고르세요.",
+  "ms-profile": "설정 → 계정 → '사용자 정보' 에서 프로필 사진 하나를 고르세요.",
   "pc-specs": "설정 → 시스템 → 정보에서 '장치 사양' 옆의 '복사' 를 누르세요.",
   "windows-version": "설정 → 시스템 → 정보에서 'Windows 사양' 옆의 '복사' 를 누르세요.",
   "ai-open": "화면 맨 아래 작업 표시줄에서 주황색 네모 안의 로봇 아이콘을 누르세요.",
@@ -556,6 +561,25 @@ export const QUESTS: Omit<Quest, "completed" | "starsEarned">[] = [
       "'전원 모드' 의 세 가지 선택지와 설명을 읽습니다.",
       "'최고의 전력 효율성' 을 고릅니다.",
     ],
+  },
+  {
+    id: "ms-account", title: "Microsoft 계정 만들기", description: "Microsoft 계정은 Windows 로그인, OneDrive, Outlook, 웹용 Word·Excel 을 한 번에 쓰는 열쇠입니다. 새 노트북을 처음 켤 때도 이 계정을 묻습니다.",
+    instruction: "설정 창에서 계정 → '사용자 정보' 를 열고, 가입 순서를 읽은 뒤 'Microsoft 계정 만들기 (새 창)' 으로 가입하세요. 다 하면 '가입을 마쳤습니다' 를, 이미 있으면 '이미 계정이 있습니다' 를 고르세요.",
+    points: 20, type: "ms-account", category: "settings",
+    hint: "가입 창은 진짜 Microsoft 사이트입니다. 연습 화면이 아니라 그 창에서 암호를 정합니다. 학교·교육청 메일로 가입하기 전에는 기관 방침을 확인하세요.", termKey: "account",
+    steps: [
+      "설정 창 왼쪽에서 '계정' 을 누릅니다.",
+      "'사용자 정보' 를 누릅니다.",
+      "아래쪽 'Microsoft 계정' 의 가입 순서 네 가지를 읽습니다.",
+      "'Microsoft 계정 만들기 (새 창)' 를 눌러 가입합니다.",
+      "연습 화면으로 돌아와 '가입을 마쳤습니다' 또는 '이미 계정이 있습니다' 를 고릅니다.",
+    ],
+  },
+  {
+    id: "ms-profile", title: "프로필 사진과 이름 바꾸기", description: "프로필 사진과 표시 이름은 로그인 화면, 시작 메뉴, 메일과 메신저에서 나를 알아보게 해 줍니다. 여럿이 쓰는 컴퓨터에서는 내 계정을 고를 때도 도움이 됩니다.",
+    instruction: "설정 창에서 계정 → '사용자 정보' 를 열고, 프로필 사진 하나를 고르세요. 표시 이름도 바꿔 보세요.",
+    points: 15, type: "ms-profile", category: "settings",
+    hint: "실제 Windows 에서는 같은 화면의 '파일 찾아보기' 로 내 사진을 고릅니다.", termKey: "account",
   },
   {
     id: "pc-specs", title: "내 PC 사양 보기", description: "프로세서(CPU), 메모리(RAM), 64비트인지를 확인합니다. 새 프로그램을 설치할 수 있는지 볼 때나, 전산 담당자에게 고장을 알릴 때 필요합니다.",

@@ -69,6 +69,8 @@ export type LearningEvent =
   | { type: "VOLUME_CHANGED"; value: number }
   | { type: "WIFI_CONNECTED"; ssid: string; password?: string }
   | { type: "WIFI_TOGGLED"; on: boolean }
+  | { type: "MS_ACCOUNT_CHECKED"; joined: boolean }
+  | { type: "PROFILE_UPDATED"; field: "name" | "photo" }
   | { type: "ZIP_CREATED"; count: number }
   | { type: "ZIP_EXTRACTED"; count: number }
   | { type: "BROWSING_DATA_CLEARED"; cookies: boolean }

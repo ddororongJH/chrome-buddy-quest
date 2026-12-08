@@ -148,6 +148,8 @@ export const QUEST_VALIDATORS: Partial<Record<QuestType, QuestValidator>> = {
   shutdown: on("SYSTEM_SHUTDOWN", () => "pass"),
   sleep: on("SYSTEM_SLEEP", () => "pass"),
   "power-mode": on("POWER_MODE_CHANGED", (e) => (e.mode === "efficiency" ? "pass" : "ignore")),
+  "ms-account": on("MS_ACCOUNT_CHECKED", (e) => (e.joined ? "pass" : "ignore")),
+  "ms-profile": on("PROFILE_UPDATED", (e) => (e.field === "photo" ? "pass" : "ignore")),
   "pc-specs": on("SPECS_COPIED", (e) => (e.part === "device" ? "pass" : "ignore")),
   "windows-version": on("SPECS_COPIED", (e) => (e.part === "windows" ? "pass" : "ignore")),
   ...Object.fromEntries(SHORTCUT_QUEST_DEFS.map(d => [d.id, on("SHORTCUT_PRESSED", (e) => (e.shortcut === d.id ? "pass" : "ignore"))])),

@@ -59,7 +59,7 @@ const QUEST_APP_MAP: Partial<Record<QuestType, OpenApp>> = {
   "ppt-image-resize": "ppt",
   "edge-inprivate": "edge", "chrome-incognito": "chrome", "chrome-har-jobs": "chrome", "chrome-har-bids": "chrome",
   "chrome-sync": "chrome", "chrome-extension": "chrome", "chrome-devmode": "chrome",
-  "power-mode": "settings", "pc-specs": "settings", "windows-version": "settings",
+  "power-mode": "settings", "ms-account": "settings", "ms-profile": "settings", "pc-specs": "settings", "windows-version": "settings",
   "ai-ask": "ai", "ai-attach-har": "ai", "ai-data-check": "ai", "ai-ready-check": "ai", "ai-github-signup": "ai", "folder-claude": "mypc", "zip-compress": "mypc", "zip-extract": "mypc",
   ...Object.fromEntries(SHORTCUT_QUEST_DEFS.filter(d => d.app).map(d => [d.id, d.app])),
 };
@@ -77,7 +77,7 @@ const APP_INTERNAL_QUESTS: QuestType[] = [
   "shift-select", "permanent-delete", "folder-user", "folder-documents", "folder-programs",
   ...SHORTCUT_QUEST_DEFS.map(d => d.id),
   "edge-inprivate", "chrome-incognito", "chrome-har-jobs", "chrome-har-bids",
-  "chrome-sync", "chrome-extension", "chrome-devmode", "power-mode", "pc-specs", "windows-version",
+  "chrome-sync", "chrome-extension", "chrome-devmode", "power-mode", "ms-account", "ms-profile", "pc-specs", "windows-version",
   "ai-ask", "ai-attach-har", "ai-data-check", "ai-ready-check", "ai-github-signup", "folder-claude", "zip-compress", "zip-extract",
 ];
 
