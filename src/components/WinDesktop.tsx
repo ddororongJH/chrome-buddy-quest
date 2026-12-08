@@ -60,7 +60,7 @@ const QUEST_APP_MAP: Partial<Record<QuestType, OpenApp>> = {
   "edge-inprivate": "edge", "chrome-incognito": "chrome", "chrome-har-jobs": "chrome", "chrome-har-bids": "chrome",
   "chrome-sync": "chrome", "chrome-extension": "chrome", "chrome-devmode": "chrome",
   "power-mode": "settings", "pc-specs": "settings", "windows-version": "settings",
-  "ai-ask": "ai", "ai-attach-har": "ai", "ai-data-check": "ai", "ai-ready-check": "ai", "ai-github-signup": "ai", "folder-claude": "mypc",
+  "ai-ask": "ai", "ai-attach-har": "ai", "ai-data-check": "ai", "ai-ready-check": "ai", "ai-github-signup": "ai", "folder-claude": "mypc", "zip-compress": "mypc", "zip-extract": "mypc",
   ...Object.fromEntries(SHORTCUT_QUEST_DEFS.filter(d => d.app).map(d => [d.id, d.app])),
 };
 
@@ -78,7 +78,7 @@ const APP_INTERNAL_QUESTS: QuestType[] = [
   ...SHORTCUT_QUEST_DEFS.map(d => d.id),
   "edge-inprivate", "chrome-incognito", "chrome-har-jobs", "chrome-har-bids",
   "chrome-sync", "chrome-extension", "chrome-devmode", "power-mode", "pc-specs", "windows-version",
-  "ai-ask", "ai-attach-har", "ai-data-check", "ai-ready-check", "ai-github-signup", "folder-claude",
+  "ai-ask", "ai-attach-har", "ai-data-check", "ai-ready-check", "ai-github-signup", "folder-claude", "zip-compress", "zip-extract",
 ];
 
 // Finger positions are anchored to the actual clickable center of each target.

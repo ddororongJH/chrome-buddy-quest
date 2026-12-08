@@ -35,6 +35,8 @@ export type QuestType =
   | "folder-user"
   | "folder-documents"
   | "folder-programs"
+  | "zip-compress"
+  | "zip-extract"
   | "wheel-scroll"
   | "window-move-resize"
   | "start-search"
@@ -135,6 +137,7 @@ export const TERMS: Record<string, { term: string; meaning: string; emoji: strin
   volume: { term: "볼륨(소리 크기)", meaning: "스피커에서 나오는 소리의 크기입니다. 작업 표시줄의 🔊 아이콘에서 조절할 수 있습니다.", emoji: "🔊" },
   specs: { term: "사양", meaning: "컴퓨터의 성능 목록입니다. 프로세서(CPU)는 계산 속도, 메모리(RAM)는 한 번에 여러 일을 하는 힘, 버전은 Windows 가 얼마나 최신인지를 뜻합니다.", emoji: "🖥️" },
   cookie: { term: "쿠키", meaning: "사이트가 내 브라우저에 맡겨 두는 작은 메모입니다. 로그인 상태나 설정을 기억합니다. 지우면 사이트마다 로그아웃됩니다.", emoji: "🍪" },
+  zip: { term: "압축(ZIP)", meaning: "여러 파일을 .zip 파일 하나로 묶는 것입니다. 보내기 쉽고 크기가 줄어듭니다. 받은 쪽은 '모두 압축 풀기' 로 다시 꺼내 씁니다.", emoji: "🗜️" },
   wifi: { term: "와이파이(Wi-Fi)", meaning: "선 없이 인터넷에 연결하는 방법입니다. 네트워크를 선택하고 비밀번호를 입력하면 연결됩니다.", emoji: "📶" },
   shortcut: { term: "단축키", meaning: "키보드 두 개 이상을 동시에 눌러서 빠르게 명령하는 방법입니다. 예: Ctrl+C는 복사입니다.", emoji: "⌨️" },
 };
@@ -184,6 +187,8 @@ export const WRONG_CLICK_HINTS: Record<QuestType, string> = {
   "permanent-delete": "파일을 한 번 눌러 고른 뒤 Shift 를 누른 채 Del 을 누르고, 확인 창에서 '영구 삭제' 를 누르세요.",
   "folder-user": "내 PC → 로컬 디스크 (C:) → 사용자 (Users) → 사용자 순서로 두 번씩 눌러 여세요.",
   "folder-documents": "사용자 폴더 안에서 '문서' 를 두 번 눌러 여세요. 왼쪽 목록의 '문서' 가 아니라 사용자 폴더 안의 것입니다.",
+  "zip-compress": "문서 폴더에서 Ctrl 을 누른 채 파일을 두 개 이상 고르고, 오른쪽 클릭 → 'ZIP 파일로 압축' 을 누르세요.",
+  "zip-extract": "다운로드 폴더의 .zip 파일을 오른쪽 클릭 → '모두 압축 풀기…' → '압축 풀기' 순서입니다.",
   "folder-programs": "내 PC → 로컬 디스크 (C:) → Program Files 순서로 두 번씩 눌러 여세요.",
   "wheel-scroll": "내 PC 창 위에서 마우스 가운데 휠을 아래로 굴리세요.",
   "window-move-resize": "위쪽 제목 줄을 끌거나, 오른쪽 아래 모서리를 끌어 크기를 바꾸세요.",
@@ -345,6 +350,18 @@ export const QUESTS: Omit<Quest, "completed" | "starsEarned">[] = [
     instruction: "내 PC에서 '로컬 디스크 (C:)' → 'Program Files' 폴더를 차례로 두 번씩 눌러 여세요.",
     points: 15, type: "folder-programs", category: "files",
     hint: "프로그램을 지울 때는 이 폴더에서 지우지 않고, 설정 → 앱에서 '제거' 를 사용합니다.", termKey: "folder",
+  },
+  {
+    id: "zip-compress", title: "여러 파일을 ZIP 하나로 묶기(압축)", description: "파일 여러 개를 메신저나 메일로 보낼 때 하나로 묶으면 한 번에 보낼 수 있고 크기도 줄어듭니다. 묶은 파일 이름은 .zip 으로 끝납니다.",
+    instruction: "문서 폴더에서 Ctrl 을 누른 채 파일 두 개 이상을 고르고, 고른 파일 위에서 마우스 오른쪽 버튼 → 'ZIP 파일로 압축' 을 누르세요.",
+    points: 20, type: "zip-compress", category: "files",
+    hint: "원본 파일은 그대로 남고, 같은 폴더에 .zip 파일이 하나 새로 생깁니다. 실제 Windows 11 에서도 오른쪽 클릭 → 'ZIP 파일로 압축' 입니다.", termKey: "zip",
+  },
+  {
+    id: "zip-extract", title: "받은 ZIP 파일 압축 풀기", description: "메일이나 메신저로 받은 .zip 파일은 그대로 열면 안의 파일을 고치거나 저장할 수 없습니다. 먼저 압축을 풀어 폴더로 만든 다음 씁니다.",
+    instruction: "다운로드 폴더의 '받은 공문 첨부.zip' 위에서 마우스 오른쪽 버튼 → '모두 압축 풀기…' 를 누르고, 풀 위치를 확인한 뒤 '압축 풀기' 를 누르세요.",
+    points: 20, type: "zip-extract", category: "files",
+    hint: "압축 파일을 두 번 누르면 안에 무엇이 들었는지만 볼 수 있습니다. 고쳐 쓰려면 꼭 '모두 압축 풀기' 를 하세요. 다 풀면 같은 이름의 폴더가 생깁니다.", termKey: "zip",
   },
   // Internet
   {

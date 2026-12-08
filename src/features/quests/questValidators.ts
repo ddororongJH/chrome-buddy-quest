@@ -72,6 +72,8 @@ export const QUEST_VALIDATORS: Partial<Record<QuestType, QuestValidator>> = {
   "permanent-delete": on("FILE_PERMANENTLY_DELETED", (e) => (e.viaShiftDelete && e.count >= 1 ? "pass" : "ignore")),
   "folder-user": on("FOLDER_VISITED", (e) => (e.location === "c-userhome" ? "pass" : "ignore")),
   "folder-documents": on("FOLDER_VISITED", (e) => (e.location === "documents" && e.from === "c-userhome" ? "pass" : "ignore")),
+  "zip-compress": on("ZIP_CREATED", (e) => (e.count >= 2 ? "pass" : "ignore")),
+  "zip-extract": on("ZIP_EXTRACTED", () => "pass"),
   "folder-programs": on("FOLDER_VISITED", (e) => (e.location === "c-programs" ? "pass" : "ignore")),
 
   "open-browser": on("APP_OPENED", (e) => (e.app === "edge" ? "pass" : "wrong")),

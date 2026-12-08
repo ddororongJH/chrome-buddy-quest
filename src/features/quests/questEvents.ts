@@ -69,6 +69,8 @@ export type LearningEvent =
   | { type: "VOLUME_CHANGED"; value: number }
   | { type: "WIFI_CONNECTED"; ssid: string; password?: string }
   | { type: "WIFI_TOGGLED"; on: boolean }
+  | { type: "ZIP_CREATED"; count: number }
+  | { type: "ZIP_EXTRACTED"; count: number }
   | { type: "BROWSING_DATA_CLEARED"; cookies: boolean }
   | { type: "HOTSPOT_TOGGLED"; on: boolean }
   | { type: "SYSTEM_SHUTDOWN" }
@@ -119,6 +121,8 @@ export const APP_FOR_QUEST: Partial<Record<QuestType, AppName>> = {
   "ai-ready-check": "ai",
   "ai-github-signup": "ai",
   "folder-claude": "mypc",
+  "zip-compress": "mypc",
+  "zip-extract": "mypc",
   "hangul-typing": "hangul",
   "hangul-font-size": "hangul",
   "hangul-font-family": "hangul",
