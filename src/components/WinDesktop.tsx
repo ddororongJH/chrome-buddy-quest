@@ -113,6 +113,8 @@ const FINGER_POSITIONS: Partial<Record<QuestType, { x: string; y: string; label:
 // 앞 실습에서 연 창이 바탕화면을 가리면 실습도 손가락 안내도 보이지 않는다.
 const DESKTOP_SURFACE_QUESTS: QuestType[] = ["click", "double-click", "right-click", "drag-drop", "create-file", "rename-folder", "delete-file", "multi-select", "open-mypc", "open-hangul", "open-excel", "open-ppt"];
 
+const CLOSE_WINDOW_QUESTS: QuestType[] = ["close-mypc", "close-edge"];
+
 const TASKBAR_FINGER_POSITIONS: Partial<Record<QuestType, { x: string; y: string; label: string; delay: number }>> = {
   "start-menu": { x: TASKBAR_START_X, y: TASKBAR_CENTER_Y, label: "시작 버튼!", delay: 2000 },
   "start-search": { x: TASKBAR_START_X, y: TASKBAR_CENTER_Y, label: "먼저 시작 버튼!", delay: 2000 },
@@ -192,6 +194,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
     if(app && ['mypc','edge','chrome','ai','hangul','excel','ppt'].includes(app))emit({type:'APP_OPENED',app:app as 'mypc'|'edge'|'chrome'|'ai'|'hangul'|'excel'|'ppt'});
   };
   const [minimizedApp, setMinimizedApp] = useState<OpenApp>(null);
+  const fingerAvailable = !APP_INTERNAL_QUESTS.includes(currentQuestType) && (currentQuestType === "click" || !!FINGER_POSITIONS[currentQuestType] || !!TASKBAR_FINGER_POSITIONS[currentQuestType]) && (!openApp || CLOSE_WINDOW_QUESTS.includes(currentQuestType) || DESKTOP_SURFACE_QUESTS.includes(currentQuestType));
   const blockingWindow = !freePractice && !questDone && !!openApp && !QUEST_APP_MAP[currentQuestType] && DESKTOP_SURFACE_QUESTS.includes(currentQuestType);
   useEffect(() => { if(openApp)setRunningApps(prev=>prev.includes(openApp)?prev:[...prev,openApp]); },[openApp]);
   const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
@@ -433,7 +436,9 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
     if (n === 1) msg = "그곳이 아닙니다. 실습 안내를 한 번 더 읽어 보세요.";
     else if (n === 2) msg = WRONG_CLICK_HINTS[currentQuestType] || "실습에 나온 그림을 찾아보세요.";
     else if (n === 3) msg = "정답 위치를 반짝이게 표시하겠습니다. 잘 살펴보세요.";
-    else msg = "손가락 안내를 보여 드리겠습니다. 그대로 따라 하세요.";
+    else msg = fingerAvailable
+      ? "손가락 안내를 보여 드리겠습니다. 그대로 따라 하세요."
+      : `다시 알려 드립니다. ${WRONG_CLICK_HINTS[currentQuestType] || "위쪽 '지금 할 일'을 천천히 읽고 따라 하세요."}`;
     setWrongHint({ visible: true, pos });
     if (wrongHintTimerRef.current !== null) clearTimeout(wrongHintTimerRef.current);
     wrongHintTimerRef.current = setTimeout(() => {
@@ -458,6 +463,8 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
     if (currentQuestType !== "click") return;
     const updated = clickTargets.map(t => t.id === id ? { ...t, clicked: true } : t);
     setClickTargets(updated);
+    // 다시 연습할 때 별이 하나도 없으면 누를 곳도 손가락 안내도 사라진다.
+    if (updated.every(t => t.clicked)) setTimeout(() => setClickTargets(ts => ts.map(t => ({ ...t, clicked: false }))), 1500);
     triggerSuccess();
   };
 
@@ -761,7 +768,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
     : FINGER_POSITIONS[currentQuestType] ? {...FINGER_POSITIONS[currentQuestType],...(guideAnchor||{})} : null;
   const shownFingerPos = blockingWindow ? { ...WINDOW_CLOSE_POS, ...(guideAnchor||{}), label: "먼저 X로 창 닫기!", delay: 0 } : fingerPos;
   const taskbarFingerPos = TASKBAR_FINGER_POSITIONS[currentQuestType] ?? null;
-  const showFinger = !freePractice && !questDone && !showSuccess && !APP_INTERNAL_QUESTS.includes(currentQuestType) && (blockingWindow || (!openApp && showFingerGuide));
+  const showFinger = !freePractice && !questDone && !showSuccess && !APP_INTERNAL_QUESTS.includes(currentQuestType) && (blockingWindow || ((!openApp || CLOSE_WINDOW_QUESTS.includes(currentQuestType)) && showFingerGuide));
 
   return (
     <div
