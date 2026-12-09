@@ -58,6 +58,7 @@ const Index = () => {
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [storageFailed, setStorageFailed] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [chainState, setChainState] = useState<{ questId: string; step: number }>({ questId: "", step: 0 });
   // Persistent key — don't remount WinDesktop on quest change
   const [desktopKey] = useState(() => Math.random());
 
@@ -130,6 +131,10 @@ const Index = () => {
   }, [learningMode, currentQuest, replayQuestIndex, practiceQuestId, teacherCategory, quests]);
 
   const clampedActiveIndex = Math.max(0, Math.min(QUESTS.length - 1, activeQuestIndex));
+  const activeQuest = quests[clampedActiveIndex];
+  const chain = activeQuest?.chain;
+  const chainStep = chain && chainState.questId === activeQuest.id ? Math.min(chainState.step, chain.length - 1) : 0;
+  const stage = chain ? chain[chainStep] : activeQuest;
 
   // Mode transitions
   const enterStory = (level: number = startLevel) => {
@@ -169,6 +174,11 @@ const Index = () => {
     if (completingRef.current) return;
     const idx = clampedActiveIndex;
     if (idx < 0 || idx >= QUESTS.length) return;
+    const stages = quests[idx]?.chain;
+    if (stages && chainStep < stages.length - 1) {
+      setChainState({ questId: quests[idx].id, step: chainStep + 1 });
+      return;
+    }
     const already = quests[idx]?.completed;
 
     completingRef.current = true;
@@ -184,7 +194,7 @@ const Index = () => {
     // Always show praise (even in practice mode) but no double-score because state guarded above
     setPraiseIsReplay(!!already);
     setShowPraise(true);
-  }, [clampedActiveIndex, quests]);
+  }, [clampedActiveIndex, quests, chainStep]);
 
   const closePraise = () => {
     setShowPraise(false);
@@ -259,6 +269,7 @@ const Index = () => {
     if (!canAccessQuest(quests[index], index, learningMode, quests, teacherCategory, currentQuest)) return;
     completingRef.current = false;
     setShowPraise(false);
+    setChainState({ questId: "", step: 0 });
     // Replay policy: keep completed / starsEarned / score intact — just re-enter the quest.
     // In story mode the real progress marker (currentQuest) must never move backwards.
     if (learningMode === "story") {
@@ -272,7 +283,7 @@ const Index = () => {
   const currentAlreadyCompleted = quests[clampedActiveIndex]?.completed === true;
 
   const engine = useQuestEngine({
-    currentQuest: quests[clampedActiveIndex]?.type ?? QUESTS[0].type,
+    currentQuest: stage?.type ?? QUESTS[0].type,
     onComplete: handleQuestComplete,
   });
 
@@ -376,9 +387,10 @@ const Index = () => {
         modeShort={modeMeta.short}
       />
       <CurrentQuestCard
-        instruction={quests[clampedActiveIndex]?.instruction ?? ""}
-        hint={quests[clampedActiveIndex]?.hint}
-        steps={quests[clampedActiveIndex]?.steps}
+        instruction={stage?.instruction ?? ""}
+        hint={stage?.hint}
+        steps={stage?.steps}
+        stages={chain ? { labels: chain.map(c => c.title), current: chainStep, done: showPraise ? chain.length : chainStep } : undefined}
         alreadyCompleted={currentAlreadyCompleted}
         modeBadge={
           learningMode === "story"
@@ -402,11 +414,11 @@ const Index = () => {
           key={desktopKey}
           freePractice={learningMode !== "story"}
           questDone={currentAlreadyCompleted || showPraise}
-          currentQuestType={quests[clampedActiveIndex].type}
+          currentQuestType={stage.type}
           onQuestComplete={handleQuestComplete}
-          instruction={quests[clampedActiveIndex].instruction}
+          instruction={stage.instruction}
         />
-        <TermDictionary termKey={quests[clampedActiveIndex].termKey} />
+        <TermDictionary termKey={stage.termKey} />
         <CharacterPraise
           visible={showPraise}
           onNext={advanceNow}

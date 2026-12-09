@@ -859,7 +859,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
             </motion.div>
           )}
 
-          {newFolderCreated && (
+          {newFolderCreated && currentQuestType !== "drag-drop" && (
             <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}>
               <div
                 className={`flex flex-col items-center gap-0.5 cursor-pointer p-2 rounded-md w-20 transition-colors ${
@@ -958,7 +958,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
             >
               <AppIcon name="folder" size={48} />
               <span className="text-xs text-white font-display">
-                {dropSuccess ? "성공! ✨" : "여기에 놓으세요"}
+                {dropSuccess ? "성공! ✨" : newFolderCreated ? `${folderName} 폴더에 놓으세요` : "여기에 놓으세요"}
               </span>
             </div>
 
@@ -968,7 +968,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
                 className={`absolute cursor-grab active:cursor-grabbing z-30 ${
                   isDragging ? "opacity-80 scale-110" : "animate-pulse-highlight"
                 }`}
-                style={{ left: 48 + dragPos.x, top: 460 + dragPos.y }}
+                style={{ left: `calc(30% + ${dragPos.x}px)`, top: `calc(30% + ${dragPos.y}px)` }}
                 onMouseDown={handleDragStart}
                 onTouchStart={handleDragStart}
                 onClick={e => e.stopPropagation()}
@@ -1514,7 +1514,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-green-500/20 backdrop-blur-sm flex items-center justify-center z-[100]"
+            className="pointer-events-none absolute inset-0 bg-green-500/20 backdrop-blur-sm flex items-center justify-center z-[100]"
           >
             <motion.div
               initial={{ scale: 0 }}

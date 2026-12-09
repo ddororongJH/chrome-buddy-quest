@@ -22,7 +22,7 @@ describe('stage 2 file and folder quests', () => {
   });
   it('keeps the new quests in stage 2 after multi-select', () => {
     const ids = QUESTS.filter(q => q.category === 'files').map(q => q.id);
-    expect(ids).toEqual(['create-file', 'rename-folder', 'delete-file', 'multi-select', 'shift-select', 'permanent-delete', 'folder-user', 'folder-documents', 'folder-programs', 'zip-compress', 'zip-extract']);
+    expect(ids).toEqual(['m-select', 'm-delete', 'm-folders', 'm-zip']);
     expect(QUEST_CATEGORIES.find(c => c.id === 'files')?.level).toBe(2);
   });
 });

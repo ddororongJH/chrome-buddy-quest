@@ -15,33 +15,39 @@ vi.mock('@/components/CompletionScreen',()=>({default:()=>null}));
 vi.mock('@/components/CharacterPraise',()=>({default:({visible,onNext,onPractice}:any)=>visible?<div><span>mission complete</span><button onClick={onNext}>praise next</button><button onClick={onPractice}>practice again</button></div>:null}));
 
 beforeEach(()=>localStorage.clear());
+const finishTask=()=>{for(let i=0;i<4;i++)fireEvent.click(screen.getByText('perform mission'));};
 afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks();});
 
 describe('learner progress flow',()=>{
   it('keeps a completed task visible until the learner explicitly advances',()=>{
     vi.useFakeTimers();render(<Index />);fireEvent.click(screen.getByText('start'));
+    expect(screen.getByTestId('mission')).toHaveTextContent('right-click');
     fireEvent.click(screen.getByText('perform mission'));
-    expect(screen.getByTestId('mission')).toHaveTextContent('right-click');
+    expect(screen.getByTestId('mission')).toHaveTextContent('create-file');
+    expect(screen.queryByText('mission complete')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('perform mission'));fireEvent.click(screen.getByText('perform mission'));
+    expect(screen.getByTestId('mission')).toHaveTextContent('drag-drop');
+    fireEvent.click(screen.getByText('perform mission'));
     act(()=>vi.advanceTimersByTime(60_000));
-    expect(screen.getByTestId('mission')).toHaveTextContent('right-click');
+    expect(screen.getByTestId('mission')).toHaveTextContent('drag-drop');
     expect(screen.getByText('mission complete')).toBeInTheDocument();
     fireEvent.click(screen.getByText('praise next'));
-    expect(screen.getByTestId('mission')).toHaveTextContent('drag-drop');
+    expect(screen.getByTestId('mission')).toHaveTextContent('start-menu');
   });
   it('repeating a task does not award duplicate stars or strand the learner',()=>{
     render(<Index />);fireEvent.click(screen.getByText('start'));
-    fireEvent.click(screen.getByText('perform mission'));
+    finishTask();
     expect(screen.getByTestId('stars')).toHaveTextContent('3');
     fireEvent.click(screen.getByText('practice again'));
     fireEvent.click(screen.getByText('perform mission'));
     expect(screen.getByTestId('stars')).toHaveTextContent('3');
     fireEvent.click(screen.getByText('praise next'));
-    expect(screen.getByTestId('mission')).toHaveTextContent('drag-drop');
+    expect(screen.getByTestId('mission')).toHaveTextContent('start-menu');
   });
   it('resumes the next unfinished task after reloading a completed first task',()=>{
-    localStorage.setItem(STORAGE_KEY,JSON.stringify({version:2,currentQuest:0,screen:'tutorial',questsState:[{id:'right-click',completed:true,starsEarned:3}]}));
+    localStorage.setItem(STORAGE_KEY,JSON.stringify({version:2,currentQuest:0,screen:'tutorial',questsState:[{id:'m-doc-folder',completed:true,starsEarned:3}]}));
     render(<Index />);fireEvent.click(screen.getByText('start'));
-    expect(screen.getByTestId('mission')).toHaveTextContent('drag-drop');
+    expect(screen.getByTestId('mission')).toHaveTextContent('start-menu');
     expect(screen.getByTestId('stars')).toHaveTextContent('3');
   });
   it('shows a useful notice when progress cannot be saved',()=>{
@@ -49,7 +55,7 @@ describe('learner progress flow',()=>{
     render(<Index />);
     expect(screen.getByRole('alert')).toHaveTextContent('학습 기록을 저장하지 못했습니다');
     fireEvent.click(screen.getByText('start'));
-    fireEvent.click(screen.getByText('perform mission'));
+    finishTask();
     expect(screen.getByTestId('stars')).toHaveTextContent('3');
   });
 });

@@ -7,9 +7,10 @@ interface CurrentQuestCardProps {
   steps?: string[];
   alreadyCompleted?: boolean;
   modeBadge?: { label: string; hint?: string };
+  stages?: { labels: string[]; current: number; done: number };
 }
 
-const CurrentQuestCard = ({ instruction, hint, steps, alreadyCompleted, modeBadge }: CurrentQuestCardProps) => {
+const CurrentQuestCard = ({ instruction, hint, steps, alreadyCompleted, modeBadge, stages }: CurrentQuestCardProps) => {
   const [expanded, setExpanded] = useState(false);
   useEffect(() => { setExpanded(!!steps?.length); }, [instruction, steps]);
   const isLong = instruction.length > 60;
@@ -27,6 +28,18 @@ const CurrentQuestCard = ({ instruction, hint, steps, alreadyCompleted, modeBadg
           <div className="mb-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-fluid-2xs font-display">
             {modeBadge.label}
           </div>
+        )}
+        {stages && (
+          <ol aria-label="이 과제의 단계" className="mb-1 flex flex-wrap gap-1">
+            {stages.labels.map((label, i) => {
+              const state = i < stages.done ? "done" : i === stages.current ? "now" : "todo";
+              return (
+                <li key={label} aria-current={state === "now" ? "step" : undefined} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-fluid-2xs ${state === "done" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : state === "now" ? "border-amber-400 bg-amber-50 font-semibold text-amber-900" : "border-slate-200 text-slate-500"}`}>
+                  {state === "done" ? "✓" : `${i + 1}.`} {label}
+                </li>
+              );
+            })}
+          </ol>
         )}
         <p
           className={`font-display text-fluid-sm sm:text-fluid-base text-foreground ${

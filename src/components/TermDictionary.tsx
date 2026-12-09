@@ -1,5 +1,5 @@
 import ViewportDialog from "./apps/ViewportDialog";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, X } from "lucide-react";
 import { TERMS } from "@/types/quest";
@@ -10,6 +10,9 @@ interface TermDictionaryProps {
 
 const TermDictionary = ({ termKey }: TermDictionaryProps) => {
   const [open, setOpen] = useState(false);
+  // The tip sits over the desktop icon column, so it must not stay in the way.
+  const [hiddenKey, setHiddenKey] = useState<string | undefined>();
+  useEffect(() => { if (!termKey) return; const t = setTimeout(() => setHiddenKey(termKey), 8000); return () => clearTimeout(t); }, [termKey]);
   const [showAll, setShowAll] = useState(false);
 
   const currentTerm = termKey ? TERMS[termKey] : null;
@@ -28,14 +31,14 @@ const TermDictionary = ({ termKey }: TermDictionaryProps) => {
 
       {/* Auto popup for new term */}
       <AnimatePresence>
-        {currentTerm && !open && (
+        {currentTerm && !open && hiddenKey !== termKey && (
           <motion.div
             key={termKey}
             initial={{ opacity: 0, y: 20, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.9 }}
             transition={{ delay: 0.5 }}
-            className="term-auto-tip fixed bottom-28 left-3 z-[60] bg-card border border-border rounded-xl shadow-card p-3 max-w-[260px]"
+            className="term-auto-tip pointer-events-none fixed bottom-28 left-3 z-[60] bg-card border border-border rounded-xl shadow-card p-3 max-w-[260px]"
           >
             <div className="flex items-start gap-2">
               <span className="text-2xl">{currentTerm.emoji}</span>

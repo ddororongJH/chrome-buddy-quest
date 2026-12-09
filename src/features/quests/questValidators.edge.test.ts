@@ -4,13 +4,16 @@ import { APP_FOR_QUEST, type LearningEvent } from './questEvents';
 import { isTrustedPracticeSite, validateEvent } from './questValidators';
 import { parseProgress } from '@/features/progress/progress';
 
-const ids=['edge-favorite-add','edge-favorite-open','edge-download-file','edge-download-reveal','edge-download-move','edge-download-location','edge-find-text','edge-restore-tab'] as const;
+const ids=['m-favorite','m-download','edge-download-location','edge-find-text','edge-restore-tab'] as const;
+const stageIds=['edge-favorite-add','edge-favorite-open','edge-download-file','edge-download-reveal','edge-download-move','edge-download-location','edge-find-text','edge-restore-tab'] as const;
 describe('Edge practical mission evidence',()=>{
   it('places all eight practical tasks after address entry and before closing Edge',()=>{
-    const start=QUESTS.findIndex(q=>q.id==='type-url');
-    expect(QUESTS.slice(start+1,start+9).map(q=>q.id)).toEqual(ids);
-    expect(QUESTS.slice(start+9,start+11).map(q=>q.id)).toEqual(['edge-clear-cookies','edge-inprivate']);
-    for(const id of ids){expect(QUESTS.find(q=>q.id===id).category).toBe('internet');expect(APP_FOR_QUEST[id]).toBe(id==='edge-download-move'?'mypc':'edge');}
+    const start=QUESTS.findIndex(q=>q.id==='m-edge-go');
+    expect(QUESTS.slice(start+1,start+6).map(q=>q.id)).toEqual(ids);
+    expect(QUESTS[start+6].id).toBe('m-private');
+    expect(QUESTS.slice(start+1,start+6).flatMap(q=>q.chain?q.chain.map(c=>c.id):[q.id])).toEqual(stageIds);
+    for(const id of ids)expect(QUESTS.find(q=>q.id===id).category).toBe('internet');
+    for(const id of stageIds)expect(APP_FOR_QUEST[id]).toBe(id==='edge-download-move'?'mypc':'edge');
   });
   it.each(['https://school.example/','https://www.naver.com/','https://learn.microsoft.com/','https://www.bing.com/'])('accepts a represented HTTPS practice site %s',url=>{
     expect(isTrustedPracticeSite(url)).toBe(true);
@@ -21,7 +24,7 @@ describe('Edge practical mission evidence',()=>{
     expect(validateEvent('edge-download-file',{type:'DOWNLOAD_COMPLETED',fileId:'download-1',name:'안내.txt',folderId:'downloads',sourceUrl:url})).toBe('wrong');
     expect(validateEvent('edge-restore-tab',{type:'BROWSER_TAB_RESTORED',url})).toBe('wrong');
   });
-  const actions:[typeof ids[number],LearningEvent][]=[
+  const actions:[typeof stageIds[number],LearningEvent][]=[
     ['edge-favorite-add',{type:'FAVORITE_ADDED',url:'https://school.example/',name:'우리 학교',folder:'즐겨찾기 모음'}],
     ['edge-favorite-open',{type:'FAVORITE_OPENED',url:'https://school.example/'}],
     ['edge-download-file',{type:'DOWNLOAD_COMPLETED',fileId:'download-1',name:'안내.txt',folderId:'downloads',sourceUrl:'https://school.example/'}],
@@ -33,7 +36,7 @@ describe('Edge practical mission evidence',()=>{
   ];
   it.each(actions)('awards %s only from its own completed action',(id,event)=>{
     expect(validateEvent(id,event)).toBe('pass');
-    for(const other of ids.filter(q=>q!==id))expect(validateEvent(other,event)).toBe('ignore');
+    for(const other of stageIds.filter(q=>q!==id))expect(validateEvent(other,event)).toBe('ignore');
   });
   it('requires a real favorite name and folder as well as a valid URL',()=>{
     expect(validateEvent('edge-favorite-add',{type:'FAVORITE_ADDED',url:'https://school.example/',name:' ',folder:'모음'})).toBe('wrong');
@@ -61,6 +64,8 @@ describe('Edge practical mission evidence',()=>{
     const previousQuests=QUESTS.filter(q=>!ids.some(id=>id===q.id));
     const recovered=parseProgress(JSON.stringify({version:2,screen:'complete',currentQuest:QUESTS.length-1,questsState:previousQuests.map(q=>({id:q.id,completed:true,starsEarned:3}))}));
     expect(recovered.screen).toBe('start');expect(QUESTS[recovered.currentQuest].id).toBe(ids[0]);
-    expect(recovered.questsState).toHaveLength(previousQuests.length);expect(recovered.questsState.every(q=>q.completed&&q.starsEarned===3)).toBe(true);
+    expect(recovered.questsState).toHaveLength(previousQuests.length);
+    const legacy=parseProgress(JSON.stringify({version:2,screen:'start',currentQuest:0,questsState:[{id:'edge-favorite-add',completed:true,starsEarned:3},{id:'edge-favorite-open',completed:true,starsEarned:3},{id:'edge-download-file',completed:true,starsEarned:3}],practiceQuestId:'edge-download-move'}));
+    expect(legacy.questsState.map(q=>q.id)).toEqual(['m-favorite']);expect(legacy.practiceQuestId).toBe('m-download');expect(recovered.questsState.every(q=>q.completed&&q.starsEarned===3)).toBe(true);
   });
 });

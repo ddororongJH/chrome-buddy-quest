@@ -14,6 +14,18 @@ export interface Quest {
   termKey?: string;
   /** Step-by-step guidance for the harder exercises. */
   steps?: string[];
+  /** Merged task: each stage reuses an existing quest's validator, in order. */
+  chain?: QuestStage[];
+}
+
+export interface QuestStage {
+  id: string;
+  type: QuestType;
+  title: string;
+  instruction: string;
+  hint?: string;
+  termKey?: string;
+  steps?: string[];
 }
 
 export type QuestCategory = "mouse" | "windows" | "files" | "internet" | "chrome" | "devtools" | "settings" | "ai" | ShortcutCategory;
@@ -238,7 +250,7 @@ export const WRONG_CLICK_HINTS: Record<QuestType, string> = {
   ...(Object.fromEntries(SHORTCUT_QUEST_DEFS.map(d => [d.id, shortcutHint(d)])) as Record<ShortcutQuestType, string>),
 };
 
-export const QUESTS: Omit<Quest, "completed" | "starsEarned">[] = [
+const QUEST_POOL: Omit<Quest, "completed" | "starsEarned">[] = [
   // Mouse basics
   {
     id: "right-click", title: "오른쪽 버튼으로 메뉴 열기", description: "오른쪽 버튼을 누르면 할 수 있는 일의 목록이 나옵니다.",
@@ -669,3 +681,56 @@ export const QUESTS: Omit<Quest, "completed" | "starsEarned">[] = [
     ],
   },
 ];
+
+// at: member whose list position the merged task takes (default: first member).
+const MERGED_QUESTS: { id: string; title: string; description: string; members: string[]; at?: string; category?: QuestCategory }[] = [
+  { id: "m-start-search", title: "시작 메뉴에서 프로그램 찾기", description: "프로그램 위치를 몰라도 시작 메뉴에서 이름으로 찾을 수 있습니다.", members: ["start-menu", "start-search"] },
+  { id: "m-doc-folder", title: "공문 보관 폴더 만들고 파일 넣기", description: "오른쪽 버튼 메뉴로 폴더를 만들고, 이름을 붙이고, 파일을 끌어다 넣습니다.", members: ["right-click", "create-file", "rename-folder", "drag-drop"] },
+  { id: "m-select", title: "파일 여러 개 고르기", description: "Ctrl 은 하나씩 골라 담고, Shift 는 처음부터 끝까지 이어서 고릅니다.", members: ["multi-select", "shift-select"] },
+  { id: "m-delete", title: "지우기와 바로 지우기", description: "Delete 는 휴지통으로 보내고, Shift+Delete 는 휴지통을 거치지 않고 바로 지웁니다.", members: ["delete-file", "permanent-delete"], at: "permanent-delete" },
+  { id: "m-folders", title: "내 PC 주요 폴더 둘러보기", description: "내 PC 를 열고 사용자, 문서, 프로그램 폴더가 어디 있는지 확인합니다.", members: ["open-mypc", "folder-user", "folder-documents", "folder-programs"], at: "folder-user", category: "files" },
+  { id: "m-zip", title: "첨부파일 묶고 풀기(ZIP)", description: "여러 파일을 ZIP 하나로 묶고, 받은 ZIP 파일을 풉니다.", members: ["zip-compress", "zip-extract"] },
+  { id: "m-edge-go", title: "Edge 로 사이트 찾아가기", description: "Edge 를 열고 주소창에 주소를 넣어 사이트로 갑니다.", members: ["open-browser", "type-url"] },
+  { id: "m-favorite", title: "자주 가는 사이트 등록하기", description: "즐겨찾기에 넣어 두면 주소를 다시 입력하지 않아도 됩니다.", members: ["edge-favorite-add", "edge-favorite-open"] },
+  { id: "m-download", title: "받은 파일 찾아 정리하기", description: "파일을 내려받고, 저장된 폴더를 찾아, 알맞은 폴더로 옮깁니다.", members: ["edge-download-file", "edge-download-reveal", "edge-download-move"] },
+  { id: "m-private", title: "기록 남기지 않고 쓰기", description: "쿠키를 지우고, 기록이 남지 않는 InPrivate 창을 엽니다.", members: ["edge-clear-cookies", "edge-inprivate"] },
+  { id: "m-extension", title: "확장 프로그램 설치하기", description: "Chrome 에 확장 프로그램을 넣고, 직접 받은 확장을 쓰기 위한 개발자 모드를 켭니다.", members: ["chrome-extension", "chrome-devmode"] },
+  { id: "m-har", title: "HAR 파일 저장하기", description: "자료가 화면 안에 있는 사이트와, 자료를 따로 받아 오는 사이트에서 각각 HAR 를 저장합니다.", members: ["chrome-har-jobs", "chrome-har-bids"] },
+  { id: "m-network", title: "인터넷 연결하기", description: "Wi-Fi 를 켜고 와이파이에 연결한 뒤, 필요할 때 휴대폰처럼 핫스팟을 켭니다.", members: ["wifi-on", "wifi-connect", "hotspot-on"] },
+  { id: "m-pc-info", title: "내 PC 정보 복사하기", description: "장치 사양과 Windows 버전을 복사해 두면 문의할 때 바로 붙여 넣을 수 있습니다.", members: ["pc-specs", "windows-version"] },
+  { id: "m-power", title: "컴퓨터 쉬게 하고 끄기", description: "잠깐 자리를 비울 때는 절전, 퇴근할 때는 종료합니다.", members: ["sleep", "shutdown"] },
+  { id: "m-ms-account", title: "Microsoft 계정 준비하기", description: "Microsoft 계정을 만들고 프로필 사진을 정합니다.", members: ["ms-account", "ms-profile"] },
+  { id: "m-copy-paste", title: "복사, 붙여넣기, 저장 Ctrl+C·V·S", description: "가장 자주 쓰는 단축키 셋을 이어서 씁니다.", members: ["shortcut-copy", "shortcut-paste", "shortcut-save"] },
+  { id: "m-window-keys", title: "창 오가기 단축키", description: "열린 창 바꾸기, 바탕 화면 보기, 탐색기 열기, 새 데스크톱 열기를 이어서 해 봅니다.", members: ["sc-alt-tab", "sc-win-d", "sc-win-e", "sc-new-desktop"] },
+  { id: "m-ai-start", title: "AI 도우미에게 처음 부탁하기", description: "AI 도우미를 열고 사람에게 부탁하듯 문장으로 적습니다.", members: ["ai-open", "ai-ask"] },
+  { id: "m-ai-check", title: "AI 에 맡기기 전 확인하기", description: "넣어도 되는 자료를 가려내고, 맡기기 전 다섯 가지를 점검합니다.", members: ["ai-data-check", "ai-ready-check"] },
+  { id: "m-xl-jump", title: "긴 표 끝까지 가고 고르기", description: "Ctrl+↓ 로 끝까지 가고, Ctrl+Shift+↓ 로 끝까지 한 번에 고릅니다.", members: ["sc-xl-jump", "sc-xl-range"] },
+  { id: "m-hw-shape", title: "글자와 문단 모양 바꾸기", description: "Alt+L 로 글자 모양, Alt+T 로 문단 모양 창을 엽니다.", members: ["sc-hw-char", "sc-hw-para"] },
+];
+
+export const MERGED_MEMBERS: Record<string, string[]> = Object.fromEntries(MERGED_QUESTS.map(m => [m.id, m.members]));
+
+function buildQuests(): Omit<Quest, "completed" | "starsEarned">[] {
+  const byId = new Map(QUEST_POOL.map(q => [q.id, q]));
+  const owner = new Map<string, (typeof MERGED_QUESTS)[number]>();
+  for (const m of MERGED_QUESTS) for (const id of m.members) {
+    if (!byId.has(id) || owner.has(id)) throw new Error(`merged quest member: ${id}`);
+    owner.set(id, m);
+  }
+  const out: Omit<Quest, "completed" | "starsEarned">[] = [];
+  for (const q of QUEST_POOL) {
+    const m = owner.get(q.id);
+    if (!m) { out.push(q); continue; }
+    if ((m.at ?? m.members[0]) !== q.id) continue;
+    const parts = m.members.map(id => byId.get(id)!);
+    const first = parts[0];
+    out.push({
+      ...first, id: m.id, title: m.title, description: m.description, category: m.category ?? first.category,
+      points: parts.reduce((sum, p) => sum + p.points, 0),
+      chain: parts.map(p => ({ id: p.id, type: p.type, title: p.title, instruction: p.instruction, hint: p.hint, termKey: p.termKey, steps: p.steps })),
+    });
+  }
+  return out;
+}
+
+export const QUESTS = buildQuests();

@@ -1,4 +1,4 @@
-import { QUESTS, type QuestCategory } from '@/types/quest';
+import { MERGED_MEMBERS, QUESTS, type QuestCategory } from '@/types/quest';
 import type { LearningMode } from '@/features/learning/learningMode';
 
 export type Screen = 'start' | 'tutorial' | 'complete' | 'category-picker' | 'level-check' | 'typing';
@@ -27,7 +27,12 @@ export function parseProgress(raw: string | null): SavedProgress | null {
         ? Math.max(0, Math.min(3, Math.floor(entry.starsEarned))) : 0;
       states.set(entry.id, {id:entry.id, completed:entry.completed, starsEarned:entry.completed ? stars : 0});
     }
+    const rawDone = new Set((Array.isArray(value.questsState) ? value.questsState : []).filter((e: any) => e?.completed === true).map((e: any) => e.id));
+    for (const [id, members] of Object.entries(MERGED_MEMBERS))
+      if (!states.has(id) && members.every(m => rawDone.has(m))) states.set(id, {id, completed:true, starsEarned:3});
     const questsState = [...states.values()];
+    const mergedOf = (id: unknown) => Object.entries(MERGED_MEMBERS).find(([, members]) => members.includes(id as string))?.[0];
+    const practiceId = validIds.has(value.practiceQuestId) ? value.practiceQuestId : mergedOf(value.practiceQuestId) ?? null;
     const firstUnfinished = QUESTS.findIndex(q => !states.get(q.id)?.completed);
     const currentQuest = firstUnfinished < 0 ? QUESTS.length - 1 : firstUnfinished;
     const mode: LearningMode = ['story','free-practice'].includes(value.learningMode) ? value.learningMode : 'story';
@@ -36,7 +41,7 @@ export function parseProgress(raw: string | null): SavedProgress | null {
       version:2, questsState, currentQuest,
       screen:value.screen === 'complete' && firstUnfinished < 0 ? 'complete' : 'start',
       learningMode:mode,
-      practiceQuestId:validIds.has(value.practiceQuestId) ? value.practiceQuestId : null,
+      practiceQuestId:practiceId,
       teacherCategory:categories.has(value.teacherCategory) ? value.teacherCategory : null,
       startLevel:Number.isInteger(value.startLevel) && value.startLevel >= 1 && value.startLevel <= 6 ? value.startLevel : 1,
     };
