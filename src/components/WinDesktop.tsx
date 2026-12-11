@@ -309,6 +309,8 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
     setIntensifyHighlight(false);
     isCompleting.current = false;
     setShowSuccess(false);
+    setPowerState("on");
+    setShutdownStep(0);
     if (currentQuestType === "click") {
       setClickTargets([
         { id: 1, x: 35, y: 25, clicked: false },
@@ -1240,6 +1242,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
                 <span className="text-xs text-gray-700">사용자</span>
               </div>
               <button
+                aria-label="전원" title="전원"
                 onClick={() => setShutdownStep(2)}
                 className={`p-2 rounded-lg hover:bg-gray-100 transition-colors ${
                   currentQuestType === "shutdown" ? "animate-pulse-highlight bg-red-50" : ""
@@ -1254,7 +1257,7 @@ const WinDesktop = ({ currentQuestType, onQuestComplete, instruction, freePracti
                   initial={{ opacity: 0, y: 5 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 5 }}
-                  className="absolute bottom-full right-4 mb-2 bg-white rounded-lg border border-gray-200 shadow-xl py-1 min-w-[150px]"
+                  className="absolute bottom-16 right-4 z-10 bg-white rounded-lg border border-gray-200 shadow-xl py-1 min-w-[150px]"
                 >
                   <button onClick={()=>{setPowerState("sleep");setStartMenuOpen(false);if(emit({type:"SYSTEM_SLEEP"})==="ignore"&&currentQuestType==="sleep")triggerSuccess();}} className="w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-gray-100">절전</button>
                   <button

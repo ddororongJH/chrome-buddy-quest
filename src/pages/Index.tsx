@@ -58,6 +58,7 @@ const Index = () => {
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [storageFailed, setStorageFailed] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [dictionaryOpen, setDictionaryOpen] = useState(false);
   const [chainState, setChainState] = useState<{ questId: string; step: number }>({ questId: "", step: 0 });
   // Persistent key — don't remount WinDesktop on quest change
   const [desktopKey] = useState(() => Math.random());
@@ -385,6 +386,8 @@ const Index = () => {
         onHelp={() => setSheetOpen(true)}
         onChangeMode={changeMode}
         modeShort={modeMeta.short}
+        onHome={changeMode}
+        onDictionary={() => setDictionaryOpen(true)}
       />
       <CurrentQuestCard
         instruction={stage?.instruction ?? ""}
@@ -406,9 +409,6 @@ const Index = () => {
           </button>
         </div>
       )}
-      <button type="button" onClick={changeMode} className="fixed bottom-16 left-16 z-[60] inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-slate-300 bg-white/95 px-3.5 py-2 text-sm font-medium text-slate-800 shadow-lg hover:bg-white">
-        <span aria-hidden="true">←</span> 처음으로 돌아가기
-      </button>
       <div className="flex-1 min-h-0 relative overflow-hidden">
         <WinDesktop
           key={desktopKey}
@@ -418,7 +418,7 @@ const Index = () => {
           onQuestComplete={handleQuestComplete}
           instruction={stage.instruction}
         />
-        <TermDictionary termKey={stage.termKey} />
+        <TermDictionary termKey={stage.termKey} open={dictionaryOpen} onOpenChange={setDictionaryOpen} />
         <CharacterPraise
           visible={showPraise}
           onNext={advanceNow}

@@ -1,15 +1,15 @@
 import ViewportDialog from "./apps/ViewportDialog";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { BookOpen, X } from "lucide-react";
 import { TERMS } from "@/types/quest";
 
 interface TermDictionaryProps {
   termKey?: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
-const TermDictionary = ({ termKey }: TermDictionaryProps) => {
-  const [open, setOpen] = useState(false);
+const TermDictionary = ({ termKey, open, onOpenChange: setOpen }: TermDictionaryProps) => {
   // The tip sits over the desktop icon column, so it must not stay in the way.
   const [hiddenKey, setHiddenKey] = useState<string | undefined>();
   useEffect(() => { if (!termKey) return; const t = setTimeout(() => setHiddenKey(termKey), 8000); return () => clearTimeout(t); }, [termKey]);
@@ -19,16 +19,6 @@ const TermDictionary = ({ termKey }: TermDictionaryProps) => {
 
   return (
     <>
-      {/* Floating button */}
-      <motion.button
-        onClick={() => setOpen(true)}
-        className="fixed bottom-16 left-3 z-[60] bg-primary text-primary-foreground rounded-full p-2.5 shadow-game hover:scale-110 transition-transform"
-        whileTap={{ scale: 0.9 }}
-        title="용어 사전"
-      >
-        <BookOpen className="w-5 h-5" />
-      </motion.button>
-
       {/* Auto popup for new term */}
       <AnimatePresence>
         {currentTerm && !open && hiddenKey !== termKey && (
@@ -38,7 +28,7 @@ const TermDictionary = ({ termKey }: TermDictionaryProps) => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.9 }}
             transition={{ delay: 0.5 }}
-            className="term-auto-tip pointer-events-none fixed bottom-28 left-3 z-[60] bg-card border border-border rounded-xl shadow-card p-3 max-w-[260px]"
+            className="term-auto-tip pointer-events-none fixed bottom-16 left-3 z-[60] bg-card border border-border rounded-xl shadow-card p-3 max-w-[260px]"
           >
             <div className="flex items-start gap-2">
               <span className="text-2xl">{currentTerm.emoji}</span>

@@ -1,4 +1,4 @@
-import { Menu, Star, HelpCircle, Volume2, Shuffle } from "lucide-react";
+import { Menu, Star, HelpCircle, Volume2, Shuffle, BookOpen, Home } from "lucide-react";
 
 interface TopLearnBarProps {
   index: number;
@@ -10,9 +10,11 @@ interface TopLearnBarProps {
   onReadAloud?: () => void;
   onChangeMode?: () => void;
   modeShort?: string;
+  onHome?: () => void;
+  onDictionary?: () => void;
 }
 
-const TopLearnBar = ({ index, total, title, stars, onOpenList, onHelp, onReadAloud, onChangeMode, modeShort }: TopLearnBarProps) => (
+const TopLearnBar = ({ index, total, title, stars, onOpenList, onHelp, onReadAloud, onChangeMode, modeShort, onHome, onDictionary }: TopLearnBarProps) => (
   <header className="top-learn-bar shrink-0 h-12 sm:h-14 border-b border-border bg-card/95 backdrop-blur flex items-center gap-2 px-2 sm:px-3 z-30">
     <button
       onClick={onOpenList}
@@ -38,6 +40,28 @@ const TopLearnBar = ({ index, total, title, stars, onOpenList, onHelp, onReadAlo
       <span className="font-display text-xs">{stars}</span>
     </div>
 
+    {onHome && (
+      <button
+        onClick={onHome}
+        aria-label="처음으로 돌아가기"
+        title="처음으로 돌아가기"
+        className="inline-flex items-center gap-1 min-h-[40px] px-2 rounded-lg hover:bg-muted transition"
+      >
+        <Home className="w-4 h-4 text-foreground" />
+        <span className="hidden md:inline text-xs font-display">처음으로</span>
+      </button>
+    )}
+    {onDictionary && (
+      <button
+        onClick={onDictionary}
+        aria-label="용어 사전"
+        title="용어 사전"
+        className="inline-flex items-center gap-1 min-h-[40px] px-2 rounded-lg hover:bg-muted transition"
+      >
+        <BookOpen className="w-4 h-4 text-foreground" />
+        <span className="hidden md:inline text-xs font-display">용어 사전</span>
+      </button>
+    )}
     {onChangeMode && (
       <button
         onClick={onChangeMode}
